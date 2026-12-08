@@ -1,15 +1,22 @@
 {
-  "name": "react-hotel-system-root",
+  "name": "smart-hotel-booking-system",
   "version": "1.0.0",
   "private": true,
+  "description": "Smart Hotel Room Booking System - Node.js Backend & React 19 + Bootstrap 5 Frontend",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "server": "node server.js",
+    "server": "node --watch server.js",
     "client": "npm run dev --prefix client",
-    "dev": "node server.js"
+    "dev": "concurrently -n SERVER,CLIENT -c yellow,cyan \"npm run server\" \"npm run client\"",
+    "build": "npm run build --prefix client",
+    "install:all": "npm install && npm install --prefix client"
   },
   "dependencies": {
-    "dotenv": "^18.0.9",
-    "nodemailer": "^10.2.1"
+    "dotenv": "^16.4.5",
+    "nodemailer": "^6.9.16"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
   }
 }

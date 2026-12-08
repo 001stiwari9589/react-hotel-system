@@ -1,56 +1,109 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { FaAward, FaClock, FaConciergeBell, FaShieldAlt } from "react-icons/fa";
+
+const VALUES = [
+  {
+    icon: FaAward,
+    title: "Five-Star Craftsmanship",
+    desc: "Bespoke interiors, Egyptian cotton linens, and curated Indian hospitality.",
+  },
+  {
+    icon: FaClock,
+    title: "24/7 Smart Concierge",
+    desc: "Instant digital booking, keyless suite access, and round-the-clock care.",
+  },
+  {
+    icon: FaShieldAlt,
+    title: "Trusted Privacy & Safety",
+    desc: "Verified security, sanitized suites, and transparent zero-hidden-fee billing.",
+  },
+  {
+    icon: FaConciergeBell,
+    title: "Tailored Experiences",
+    desc: "From airport chauffeur pickups to private dining, every detail is personalized.",
+  },
+];
 
 const About = () => {
+  useEffect(() => {
+    document.title = "About Us | Smart Hotel & Suites";
+  }, []);
+
   return (
-    <div className="container py-5">
-      <div className="text-center mb-5">
-        <h1 className="fw-bold text-primary">
-          About Smart Hotel Management System
-        </h1>
-        <p className="text-muted">
-          A modern solution for easy hotel room booking and management.
-        </p>
-      </div>
+    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
+      <div className="container py-4">
+        <div className="row g-5 align-items-center mb-5">
+          <div className="col-lg-6">
+            <span className="section-eyebrow">Our Heritage</span>
+            <h1 className="display-5 fw-bold text-dark mb-3">
+              A Sanctuary of Warmth, Elegance &amp; Smart Luxury
+            </h1>
+            <p className="text-muted lh-lg mb-3">
+              At Smart Hotel &amp; Suites, we blend timeless Indian hospitality with modern smart-room convenience—offering effortless online reservations, instant email confirmations, and personalized suite experiences.
+            </p>
+            <p className="text-muted lh-lg mb-4">
+              Whether you are visiting for an executive summit, a family celebration, or a serene weekend escape, our dedicated team ensures every moment feels effortless.
+            </p>
+            <div className="d-flex flex-wrap gap-3">
+              <Link to="/rooms" className="btn btn-navy">
+                Explore Our Suites
+              </Link>
+              <Link to="/contact" className="btn btn-outline-navy">
+                Contact Concierge
+              </Link>
+            </div>
+          </div>
 
-      <div className="card shadow-lg p-4 border-0">
-        <h3 className="mb-3">Who We Are</h3>
-        <p>
-          Our Smart Hotel Management System is designed to make hotel
-          operations simple, fast, and efficient. This system helps hotel
-          owners manage rooms, bookings, customer details, and room
-          availability in one place.
-        </p>
+          <div className="col-lg-6">
+            <div className="row g-3">
+              <div className="col-6">
+                <img
+                  src="/img/hotel-01.jpg"
+                  alt="Smart Hotel Exterior"
+                  className="img-fluid rounded-4 shadow-sm w-100"
+                  style={{ height: "250px", objectFit: "cover" }}
+                />
+              </div>
+              <div className="col-6 mt-4">
+                <img
+                  src="/img/hotel-02.jpg"
+                  alt="Luxury Suite Interior"
+                  className="img-fluid rounded-4 shadow-sm w-100"
+                  style={{ height: "250px", objectFit: "cover" }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
 
-        <h3 className="mt-4 mb-3">Our Features</h3>
-        <ul className="list-group">
-          <li className="list-group-item">
-            🏨 Easy Room Booking System
-          </li>
-          <li className="list-group-item">
-            ❄️ AC and Non-AC Room Availability
-          </li>
-          <li className="list-group-item">
-            💰 Room Price Management
-          </li>
-          <li className="list-group-item">
-            📅 Booking Status Tracking
-          </li>
-          <li className="list-group-item">
-            👨‍💼 Customer Information Management
-          </li>
-          <li className="list-group-item">
-            🔒 Secure and User-Friendly System
-          </li>
-        </ul>
-
-        <h3 className="mt-4 mb-3">Our Goal</h3>
-        <p>
-          Our goal is to provide a smart and digital way to manage hotel
-          bookings and services efficiently while saving time and improving
-          customer experience.
-        </p>
+        <div className="row g-4 mt-2">
+          {VALUES.map((val) => {
+            const Icon = val.icon;
+            return (
+              <div key={val.title} className="col-md-6 col-lg-3">
+                <div className="luxury-card p-4 h-100">
+                  <div
+                    className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      backgroundColor: "rgba(201, 162, 39, 0.15)",
+                      color: "#a68216",
+                    }}
+                  >
+                    <Icon size={18} />
+                  </div>
+                  <h6 className="font-serif-luxury fw-bold text-dark mb-2">{val.title}</h6>
+                  <p className="small text-muted mb-0 lh-lg">{val.desc}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default About
+export default About;

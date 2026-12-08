@@ -1,6 +1,11 @@
 node_modules/
 .env
 .env.local
+server/.env
+client/.env
 *.log
 emails/*.html
-!emails/.gitkeep
+server/emails/*.html
+server/uploads/*
+!server/uploads/.gitkeep
+client/dist/

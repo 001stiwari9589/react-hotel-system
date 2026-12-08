@@ -1,102 +1,93 @@
-import { useState, useEffect } from "react";
+import { FaHeart, FaRegHeart, FaStar, FaUserFriends, FaWifi, FaSnowflake } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { FaStar, FaEye, FaCalendarCheck, FaHeart, FaRegHeart } from "react-icons/fa";
-import { formatCurrency, getSelectedCurrency } from "../utils/currency";
+import { useHotel } from "../context/HotelContext";
 
-const RoomCard = ({ room, onViewDetails }) => {
+const RoomCard = ({ room, onViewDetails, bookingQuery = "" }) => {
   const navigate = useNavigate();
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [currency, setCurrency] = useState(getSelectedCurrency());
+  const { formatPrice, isWishlisted, toggleWishlist } = useHotel();
+  const wishlisted = isWishlisted(room.id);
 
-  useEffect(() => {
-    const checkWishlist = () => {
-      const savedWishlist = JSON.parse(localStorage.getItem("hotelWishlist")) || [];
-      setIsFavorite(savedWishlist.includes(room.id));
-      setCurrency(getSelectedCurrency());
-    };
-    checkWishlist();
-    window.addEventListener("wishlistChange", checkWishlist);
-    window.addEventListener("currencyChange", checkWishlist);
-    return () => {
-      window.removeEventListener("wishlistChange", checkWishlist);
-      window.removeEventListener("currencyChange", checkWishlist);
-    };
-  }, [room.id]);
-
-  const toggleWishlist = (e) => {
-    e.stopPropagation();
-    const savedWishlist = JSON.parse(localStorage.getItem("hotelWishlist")) || [];
-    let updated;
-    if (savedWishlist.includes(room.id)) {
-      updated = savedWishlist.filter((id) => id !== room.id);
-    } else {
-      updated = [...savedWishlist, room.id];
-    }
-    localStorage.setItem("hotelWishlist", JSON.stringify(updated));
-    setIsFavorite(!isFavorite);
-    window.dispatchEvent(new Event("wishlistChange"));
-  };
-
-  const handleBooking = () => {
-    navigate("/booking", {
-      state: { selectedRoom: room.name, price: room.price },
-    });
+  const handleBookNow = () => {
+    const params = new URLSearchParams(bookingQuery);
+    params.set("room", room.name);
+    navigate(`/booking?${params.toString()}`);
   };
 
   return (
-    <div className="col-md-4 mb-4">
-      <div className="card shadow-sm border-0 h-100 rounded-3 overflow-hidden transition-all">
-        <div className="position-relative">
-          <img
-            src={room.image}
-            alt={room.name}
-            className="card-img-top"
-            style={{ height: "220px", objectFit: "cover" }}
-          />
-          <button
-            className="btn btn-light rounded-circle position-absolute top-0 start-0 m-3 p-2 shadow-sm d-flex align-items-center justify-content-center"
-            style={{ width: "36px", height: "36px", zIndex: 5 }}
-            onClick={toggleWishlist}
-            title={isFavorite ? "Remove from Wishlist" : "Save to Wishlist"}
-          >
-            {isFavorite ? (
-              <FaHeart className="text-danger fs-6" />
-            ) : (
-              <FaRegHeart className="text-muted fs-6" />
-            )}
-          </button>
-          <span className="badge bg-primary position-absolute top-0 end-0 m-3 px-3 py-2 shadow">
-            {formatCurrency(room.price, currency)} / night
+    <div className="room-card h-100 d-flex flex-column">
+      <div className="room-card-img-wrap">
+        <img
+          src={room.image || "/img/hotel-01.jpg"}
+          alt={room.name}
+          className="room-card-img"
+          loading="lazy"
+        />
+        <span
+          className="position-absolute top-0 start-0 m-3 badge rounded-pill px-3 py-2"
+          style={{ backgroundColor: "rgba(11, 19, 43, 0.85)", color: "#e0be53" }}
+        >
+          {room.category}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => toggleWishlist(room.id)}
+          aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          className="position-absolute top-0 end-0 m-3 btn btn-sm rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center"
+          style={{ width: "36px", height: "36px" }}
+        >
+          {wishlisted ? <FaHeart className="text-danger" /> : <FaRegHeart className="text-dark" />}
+        </button>
+      </div>
+
+      <div className="p-4 d-flex flex-column flex-grow-1">
+        <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h5 className="font-serif-luxury fw-bold mb-0 text-dark">{room.name}</h5>
+          <span className="d-inline-flex align-items-center gap-1 small fw-semibold text-dark flex-shrink-0">
+            <FaStar className="text-gold" />
+            {Number(room.rating || 4.8).toFixed(1)}
           </span>
         </div>
 
-        <div className="card-body d-flex flex-column justify-content-between p-4">
-          <div>
-            <div className="d-flex justify-content-between align-items-center mb-2">
-              <h4 className="card-title fw-bold mb-0 text-dark">{room.name}</h4>
-              <div className="text-warning small">
-                <FaStar /> <span className="text-dark fw-bold">{room.rating || 4.5}</span>
-              </div>
-            </div>
-            <p className="card-text text-muted small">
-              {room.description || "Fully furnished room with modern design, premium bedding, and high-speed Wi-Fi."}
-            </p>
-          </div>
+        <p className="text-muted small mb-3 flex-grow-1" style={{ lineHeight: 1.55 }}>
+          {room.description}
+        </p>
 
-          <div className="d-flex gap-2 mt-3 pt-3 border-top">
-            <button
-              className="btn btn-outline-dark btn-sm flex-grow-1 d-flex align-items-center justify-content-center gap-1"
-              onClick={() => onViewDetails(room)}
-            >
-              <FaEye /> View Details
-            </button>
-            <button
-              className="btn btn-primary btn-sm flex-grow-1 d-flex align-items-center justify-content-center gap-1"
-              onClick={handleBooking}
-            >
-              <FaCalendarCheck /> Book Now
-            </button>
+        <div className="d-flex flex-wrap gap-3 small text-muted mb-3 pb-3 border-bottom">
+          <span className="d-inline-flex align-items-center gap-1">
+            <FaUserFriends className="text-gold" /> Up to {room.capacity || 2} Guests
+          </span>
+          <span className="d-inline-flex align-items-center gap-1">
+            <FaWifi className="text-gold" /> Wi-Fi
+          </span>
+          <span className="d-inline-flex align-items-center gap-1">
+            <FaSnowflake className="text-gold" /> Climate Control
+          </span>
+        </div>
+
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <span className="fs-5 fw-bold text-dark">{formatPrice(room.price)}</span>
+            <span className="small text-muted"> / night</span>
           </div>
+          {room.size && <span className="small text-muted">{room.size}</span>}
+        </div>
+
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-navy btn-sm flex-fill"
+            onClick={() => onViewDetails?.(room)}
+          >
+            View Details
+          </button>
+          <button
+            type="button"
+            className="btn btn-gold btn-sm flex-fill"
+            onClick={handleBookNow}
+          >
+            Book Now
+          </button>
         </div>
       </div>
     </div>

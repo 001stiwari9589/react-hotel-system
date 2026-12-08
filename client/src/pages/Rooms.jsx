@@ -1,253 +1,203 @@
-import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { FaHeart, FaSearch, FaSlidersH } from "react-icons/fa";
+import { useHotel } from "../context/HotelContext";
 import RoomCard from "../components/RoomCard";
 import RoomDetailsModal from "../components/RoomDetailsModal";
-import { FaSearch, FaFilter, FaSortAmountDown, FaHeart } from "react-icons/fa";
-import { formatCurrency, getSelectedCurrency } from "../utils/currency";
-
-const initialRooms = [
-  {
-    id: 1,
-    name: "AC Deluxe Room",
-    category: "AC Room",
-    price: 2000,
-    rating: 4.8,
-    image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304",
-    description: "Comfortable air-conditioned room with king-size bed, high-speed WiFi, and city view.",
-  },
-  {
-    id: 2,
-    name: "Non AC Economy Room",
-    category: "Non AC Room",
-    price: 1000,
-    rating: 4.2,
-    image: "https://images.unsplash.com/photo-1590490360182-c33d57733427",
-    description: "Budget-friendly ventilated room suitable for solo travelers or short stays.",
-  },
-  {
-    id: 3,
-    name: "Luxury Royal Suite",
-    category: "Luxury Room",
-    price: 5000,
-    rating: 4.9,
-    image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b",
-    description: "Ultra-luxury suite featuring private balcony, jacuzzi, complimentary gourmet breakfast, and VIP lounge.",
-  },
-  {
-    id: 4,
-    name: "Executive AC Suite",
-    category: "AC Room",
-    price: 3200,
-    rating: 4.7,
-    image: "https://images.unsplash.com/photo-1618773928121-c32242e63f39",
-    description: "Spacious suite designed for business travelers with dedicated workspace and premium amenities.",
-  },
-  {
-    id: 5,
-    name: "Presidential Penthouse",
-    category: "Luxury Room",
-    price: 7500,
-    rating: 5.0,
-    image: "https://images.unsplash.com/photo-1566665797739-1674de7a421a",
-    description: "Top-floor penthouse with panoramic views, private butler service, and luxury master bath.",
-  },
-  {
-    id: 6,
-    name: "Standard Non AC Room",
-    category: "Non AC Room",
-    price: 1200,
-    rating: 4.3,
-    image: "https://images.unsplash.com/photo-1598928506311-c55ded91a20c",
-    description: "Cozy standard room featuring queen bed, workstation, and attached modern bathroom.",
-  },
-];
 
 const Rooms = () => {
-  const location = useLocation();
-  const [rooms] = useState(() => {
-    const savedRooms = JSON.parse(localStorage.getItem("hotelRooms"));
-    if (savedRooms && savedRooms.length > 0) {
-      return savedRooms;
-    }
-    localStorage.setItem("hotelRooms", JSON.stringify(initialRooms));
-    return initialRooms;
-  });
+  const { rooms, wishlist } = useHotel();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [sortOrder, setSortOrder] = useState("default");
-  const [maxPrice, setMaxPrice] = useState(10000);
-  const [selectedRoomModal, setSelectedRoomModal] = useState(null);
-  const [wishlist, setWishlist] = useState([]);
-  const [currency, setCurrency] = useState(getSelectedCurrency());
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState(searchParams.get("category") || "All");
+  const [guestsFilter, setGuestsFilter] = useState(Number(searchParams.get("guests") || 0));
+  const [sortBy, setSortBy] = useState("price_asc");
+  const wishlistOnly = searchParams.get("wishlist") === "1";
+  const [selectedRoom, setSelectedRoom] = useState(null);
+
+  const checkIn = searchParams.get("checkIn") || "";
+  const checkOut = searchParams.get("checkOut") || "";
 
   useEffect(() => {
-    const updateLocalState = () => {
-      const savedWishlist = JSON.parse(localStorage.getItem("hotelWishlist")) || [];
-      setWishlist(savedWishlist);
-      setCurrency(getSelectedCurrency());
-    };
+    document.title = "Rooms & Suites | Smart Hotel & Suites";
+  }, []);
 
-    updateLocalState();
+  const categories = useMemo(() => {
+    const cats = new Set(rooms.map((r) => r.category).filter(Boolean));
+    return ["All", ...Array.from(cats)];
+  }, [rooms]);
 
-    if (location.search.includes("filter=wishlist")) {
-      setSelectedCategory("Wishlist");
+  const filteredRooms = useMemo(() => {
+    let list = [...rooms];
+    if (wishlistOnly) {
+      list = list.filter((r) => wishlist.includes(r.id));
     }
+    if (category !== "All") {
+      list = list.filter((r) => r.category === category);
+    }
+    if (guestsFilter > 0) {
+      list = list.filter((r) => (r.capacity || 2) >= guestsFilter);
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(
+        (r) =>
+          r.name.toLowerCase().includes(q) ||
+          (r.description || "").toLowerCase().includes(q) ||
+          (r.category || "").toLowerCase().includes(q)
+      );
+    }
+    if (sortBy === "price_asc") list.sort((a, b) => a.price - b.price);
+    else if (sortBy === "price_desc") list.sort((a, b) => b.price - a.price);
+    else if (sortBy === "rating") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    return list;
+  }, [rooms, wishlistOnly, wishlist, category, guestsFilter, search, sortBy]);
 
-    window.addEventListener("wishlistChange", updateLocalState);
-    window.addEventListener("currencyChange", updateLocalState);
-    return () => {
-      window.removeEventListener("wishlistChange", updateLocalState);
-      window.removeEventListener("currencyChange", updateLocalState);
-    };
-  }, [location.search]);
+  const bookingQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    if (checkIn) p.set("checkIn", checkIn);
+    if (checkOut) p.set("checkOut", checkOut);
+    if (guestsFilter > 0) p.set("guests", String(guestsFilter));
+    return p.toString();
+  }, [checkIn, checkOut, guestsFilter]);
 
-  const filteredRooms = rooms
-    .filter((room) => {
-      const matchesSearch = room.name.toLowerCase().includes(searchTerm.toLowerCase());
-      let matchesCategory = true;
-      if (selectedCategory === "Wishlist") {
-        matchesCategory = wishlist.includes(room.id);
-      } else if (selectedCategory !== "All") {
-        matchesCategory = room.category === selectedCategory || room.name.includes(selectedCategory);
-      }
-      const matchesPrice = room.price <= maxPrice;
-      return matchesSearch && matchesCategory && matchesPrice;
-    })
-    .sort((a, b) => {
-      if (sortOrder === "lowToHigh") return a.price - b.price;
-      if (sortOrder === "highToLow") return b.price - a.price;
-      if (sortOrder === "rating") return (b.rating || 0) - (a.rating || 0);
-      return 0;
-    });
+  const toggleWishlistFilter = () => {
+    const next = !wishlistOnly;
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("wishlist", "1");
+    else params.delete("wishlist");
+    setSearchParams(params);
+  };
 
   return (
-    <div className="container py-5" id="rooms">
-      <div className="text-center mb-5">
-        <span className="badge bg-primary text-uppercase px-3 py-2 rounded-pill mb-2">Explore Accommodations</span>
-        <h1 className="fw-bold text-dark display-5">Our Premier Rooms & Suites</h1>
-        <p className="text-muted">Find the perfect room tailored for your comfort and style</p>
-      </div>
+    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
+      <div className="container py-4">
+        <div className="text-center mx-auto mb-4" style={{ maxWidth: "660px" }}>
+          <span className="section-eyebrow">Accommodations</span>
+          <h1 className="display-5 fw-bold text-dark mb-2">Rooms &amp; Luxury Suites</h1>
+          <p className="text-muted mb-0">
+            Browse our curated collection of rooms. Filter by category, guest capacity, or saved wishlist.
+          </p>
+        </div>
 
-      {/* Filter and Search Bar Card */}
-      <div className="card border-0 shadow-sm p-4 mb-5 rounded-4 bg-light">
-        <div className="row g-3 align-items-center">
-          {/* Search Input */}
-          <div className="col-md-4">
-            <div className="input-group">
-              <span className="input-group-text bg-white border-end-0">
-                <FaSearch className="text-muted" />
-              </span>
+        {/* Filter Bar */}
+        <div className="luxury-card p-3 p-md-4 mb-4">
+          <div className="row g-3 align-items-end">
+            <div className="col-lg-3 col-md-6">
+              <label className="form-label small fw-semibold text-muted mb-1">
+                <FaSearch className="text-gold me-1" /> Search
+              </label>
               <input
                 type="text"
-                className="form-control border-start-0 ps-0"
-                placeholder="Search rooms by name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                className="form-control"
+                placeholder="Search suite or feature..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-          </div>
 
-          {/* Category Dropdown */}
-          <div className="col-md-3">
-            <div className="input-group">
-              <span className="input-group-text bg-white">
-                <FaFilter className="text-muted" />
-              </span>
+            <div className="col-lg-2 col-md-6">
+              <label className="form-label small fw-semibold text-muted mb-1">
+                <FaSlidersH className="text-gold me-1" /> Category
+              </label>
               <select
                 className="form-select"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
               >
-                <option value="All">All Categories</option>
-                <option value="AC Room">AC Rooms</option>
-                <option value="Non AC Room">Non AC Rooms</option>
-                <option value="Luxury Room">Luxury Suites</option>
-                <option value="Wishlist">❤️ My Wishlist ({wishlist.length})</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
-          </div>
 
-          {/* Sort By */}
-          <div className="col-md-3">
-            <div className="input-group">
-              <span className="input-group-text bg-white">
-                <FaSortAmountDown className="text-muted" />
-              </span>
+            <div className="col-lg-2 col-md-4">
+              <label className="form-label small fw-semibold text-muted mb-1">Min Guests</label>
               <select
                 className="form-select"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
+                value={guestsFilter}
+                onChange={(e) => setGuestsFilter(Number(e.target.value))}
               >
-                <option value="default">Sort By: Featured</option>
-                <option value="lowToHigh">Price: Low to High</option>
-                <option value="highToLow">Price: High to Low</option>
+                <option value={0}>Any Guests</option>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n}+ Guests
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-lg-3 col-md-4">
+              <label className="form-label small fw-semibold text-muted mb-1">Sort By</label>
+              <select
+                className="form-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
                 <option value="rating">Top Rated</option>
               </select>
             </div>
-          </div>
 
-          {/* Max Price Slider */}
-          <div className="col-md-2">
-            <label className="form-label text-muted small fw-bold mb-1">
-              Max Price: {formatCurrency(maxPrice, currency)}
-            </label>
-            <input
-              type="range"
-              className="form-range"
-              min="1000"
-              max="10000"
-              step="500"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-            />
+            <div className="col-lg-2 col-md-4">
+              <button
+                type="button"
+                onClick={toggleWishlistFilter}
+                className={`btn w-100 d-flex align-items-center justify-content-center gap-2 ${
+                  wishlistOnly ? "btn-gold" : "btn-outline-navy"
+                }`}
+              >
+                <FaHeart />
+                <span>Wishlist ({wishlist.length})</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Rooms Grid */}
+        {filteredRooms.length === 0 ? (
+          <div className="luxury-card p-5 text-center">
+            <h5 className="font-serif-luxury fw-bold mb-2">No matching rooms found</h5>
+            <p className="text-muted small mb-3">
+              Try clearing your filters or exploring all room categories.
+            </p>
+            <button
+              type="button"
+              className="btn btn-navy btn-sm"
+              onClick={() => {
+                setSearch("");
+                setCategory("All");
+                setGuestsFilter(0);
+                setSearchParams({});
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="row g-4">
+            {filteredRooms.map((room) => (
+              <div key={room.id} className="col-lg-4 col-md-6">
+                <RoomCard
+                  room={room}
+                  bookingQuery={bookingQuery}
+                  onViewDetails={setSelectedRoom}
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Rooms Grid */}
-      {filteredRooms.length === 0 ? (
-        <div className="text-center py-5 bg-light rounded-4 shadow-sm">
-          {selectedCategory === "Wishlist" ? (
-            <div>
-              <FaHeart className="display-4 text-muted mb-3 opacity-50" />
-              <h4 className="text-muted fw-bold">Your Wishlist is Empty</h4>
-              <p className="text-muted">Click the heart icon on any room to save it for later.</p>
-            </div>
-          ) : (
-            <h4 className="text-muted">No rooms match your filter criteria.</h4>
-          )}
-          <button
-            className="btn btn-outline-primary mt-3"
-            onClick={() => {
-              setSearchTerm("");
-              setSelectedCategory("All");
-              setMaxPrice(10000);
-              setSortOrder("default");
-            }}
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <div className="row g-4">
-          {filteredRooms.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              onViewDetails={(r) => setSelectedRoomModal(r)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Modal trigger */}
-      {selectedRoomModal && (
-        <RoomDetailsModal
-          room={selectedRoomModal}
-          onClose={() => setSelectedRoomModal(null)}
-        />
-      )}
+      <RoomDetailsModal
+        room={selectedRoom}
+        bookingQuery={bookingQuery}
+        onClose={() => setSelectedRoom(null)}
+      />
     </div>
   );
 };

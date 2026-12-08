@@ -1,6 +1,29 @@
 {
   "bookings": [
     {
+      "promoCode": "WELCOME10",
+      "roomType": "AC Deluxe Room",
+      "checkIn": "2027-03-10",
+      "checkOut": "2027-03-12",
+      "subtotal": 6000,
+      "guests": 2,
+      "addOns": [
+        "Breakfast Package"
+      ],
+      "totalBill": 6048,
+      "name": "QA Evaluator",
+      "discountAmount": 600,
+      "taxes": 648,
+      "phone": "9876543210",
+      "email": "qa@example.com",
+      "id": "BK-061480",
+      "numberOfNights": 2,
+      "status": "Cancelled",
+      "bookedAt": "8/12/2026",
+      "recordedAt": "2026-12-08T01:24:21.525Z",
+      "updatedAt": "2026-12-08T01:24:21.832Z"
+    },
+    {
       "name": "satyam tiwari",
       "email": "001stiwari9589@gmail.com",
       "phone": "9589018011",
@@ -62,5 +85,121 @@
       "recordedAt": "2026-08-24T14:28:32.419Z"
     }
   ],
-  "vipMembers": []
+  "vipMembers": [],
+  "rooms": [
+    {
+      "id": "RM-101",
+      "name": "AC Deluxe Room",
+      "category": "AC Room",
+      "price": 2500,
+      "capacity": 2,
+      "size": "340 sq ft",
+      "rating": 4.8,
+      "image": "/img/hotel-01.jpg",
+      "amenities": [
+        "King Bed",
+        "High-Speed Wi-Fi",
+        "Smart TV",
+        "Rain Shower",
+        "Mini Bar"
+      ],
+      "description": "Refined air-conditioned sanctuary featuring a plush king-size bed, acoustic glazing, and warm ambient lighting.",
+      "available": true
+    },
+    {
+      "id": "RM-102",
+      "name": "Luxury Royal Suite",
+      "category": "Luxury Suite",
+      "price": 5000,
+      "capacity": 4,
+      "size": "620 sq ft",
+      "rating": 4.9,
+      "image": "/img/hotel-02.jpg",
+      "amenities": [
+        "Private Balcony",
+        "Jacuzzi",
+        "Complimentary Breakfast",
+        "VIP Lounge",
+        "Butler Service"
+      ],
+      "description": "Expansive royal suite with separate living parlor, marble soaking tub, private balcony, and club lounge privileges.",
+      "available": true
+    },
+    {
+      "id": "RM-103",
+      "name": "Presidential Penthouse",
+      "category": "Presidential",
+      "price": 7500,
+      "capacity": 4,
+      "size": "980 sq ft",
+      "rating": 5,
+      "image": "/img/hotel-03.jpg",
+      "amenities": [
+        "Panoramic View",
+        "Private Terrace",
+        "Chauffeur Pickup",
+        "Spa Bath",
+        "24/7 Butler"
+      ],
+      "description": "Top-floor flagship penthouse offering panoramic skyline views, private dining terrace, and dedicated personal butler.",
+      "available": true
+    },
+    {
+      "id": "RM-104",
+      "name": "Executive Heritage Suite",
+      "category": "Executive",
+      "price": 4200,
+      "capacity": 3,
+      "size": "510 sq ft",
+      "rating": 4.8,
+      "image": "/img/hotel-04.jpg",
+      "amenities": [
+        "Workstation",
+        "Espresso Bar",
+        "High-Speed Wi-Fi",
+        "Breakfast Included",
+        "Smart Lock"
+      ],
+      "description": "Designed for discerning business travelers with an ergonomic workspace, artisanal coffee bar, and express check-in.",
+      "available": true
+    },
+    {
+      "id": "RM-105",
+      "name": "Family Garden Suite",
+      "category": "Family Suite",
+      "price": 5800,
+      "capacity": 5,
+      "size": "740 sq ft",
+      "rating": 4.9,
+      "image": "/img/hotel-05.jpg",
+      "amenities": [
+        "Two Queen Beds",
+        "Garden Terrace",
+        "Kids Welcome Kit",
+        "Smart TV",
+        "Dining Area"
+      ],
+      "description": "Spacious dual-bed suite overlooking manicured gardens, ideal for families seeking comfort and privacy.",
+      "available": true
+    },
+    {
+      "id": "RM-106",
+      "name": "Classic Comfort Room",
+      "category": "Standard",
+      "price": 1800,
+      "capacity": 2,
+      "size": "280 sq ft",
+      "rating": 4.6,
+      "image": "/img/hotel-06.jpg",
+      "amenities": [
+        "Queen Bed",
+        "Wi-Fi",
+        "Tea & Coffee Maker",
+        "24/7 Room Service"
+      ],
+      "description": "Thoughtfully appointed classic room with crisp Egyptian cotton linens and all modern essentials.",
+      "available": true
+    }
+  ],
+  "contacts": []
 }

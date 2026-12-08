@@ -1,652 +1,647 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { FaCalendarAlt, FaUser, FaEnvelope, FaPhone, FaBed, FaCoffee, FaConciergeBell, FaTag, FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from "react-icons/fa";
-import { formatCurrency, getSelectedCurrency } from "../utils/currency";
-import { validatePromoCode, calculateDiscount } from "../utils/promoCodes";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaCheckCircle,
+  FaEnvelope,
+  FaExclamationTriangle,
+  FaFileInvoice,
+  FaTag,
+} from "react-icons/fa";
+import { useHotel } from "../context/HotelContext";
+import { apiPost } from "../utils/api";
+import { calculateDiscount, validatePromoCode } from "../utils/promoCodes";
 
-const getTodayDateString = () => new Date().toISOString().split("T")[0];
-const getTomorrowDateString = () => {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  return tomorrow.toISOString().split("T")[0];
-};
+const ADDONS = [
+  { id: "breakfast", label: "Breakfast Package", price: 500, perNight: true },
+  { id: "pickup", label: "Airport Pickup", price: 1200, perNight: false },
+  { id: "extrabed", label: "Extra Bed", price: 800, perNight: true },
+  { id: "latecheckout", label: "Late Check-Out (4 PM)", price: 700, perNight: false },
+];
+
+const STEPS = [
+  { num: 1, label: "Dates & Guests" },
+  { num: 2, label: "Guest Details" },
+  { num: 3, label: "Add-ons & Promo" },
+  { num: 4, label: "Summary" },
+];
 
 const Booking = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { rooms, formatPrice, showToast } = useHotel();
+  const [searchParams] = useSearchParams();
 
-  const preselectedRoom = location.state?.selectedRoom || "";
+  const [today] = useState(() => new Date().toISOString().split("T")[0]);
 
-  const [booking, setBooking] = useState(() => ({
-    name: "",
-    email: "",
-    phone: "",
-    roomType: preselectedRoom || "AC Room",
-    checkIn: getTodayDateString(),
-    checkOut: getTomorrowDateString(),
-    guests: 1,
-    addOns: {
-      breakfast: false,
-      extraBed: false,
-      airportTransfer: false,
-    },
-  }));
+  const [step, setStep] = useState(1);
+  const [roomType, setRoomType] = useState(searchParams.get("room") || "");
+  const [checkIn, setCheckIn] = useState(
+    () => searchParams.get("checkIn") || new Date().toISOString().split("T")[0]
+  );
+  const [checkOut, setCheckOut] = useState(
+    () => searchParams.get("checkOut") || new Date(Date.now() + 86400000).toISOString().split("T")[0]
+  );
+  const [guests, setGuests] = useState(Number(searchParams.get("guests") || 2));
+
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [specialRequests, setSpecialRequests] = useState("");
+
+  const [selectedAddOns, setSelectedAddOns] = useState([]);
+  const [promoInput, setPromoInput] = useState(searchParams.get("promo") || "");
+  const [appliedPromo, setAppliedPromo] = useState(() => {
+    const p = searchParams.get("promo");
+    if (!p) return null;
+    const res = validatePromoCode(p);
+    return res.valid ? res.promo : null;
+  });
+  const [promoMsg, setPromoMsg] = useState(() => {
+    const p = searchParams.get("promo");
+    if (!p) return "";
+    const res = validatePromoCode(p);
+    return res.valid ? res.message : "";
+  });
 
   const [errors, setErrors] = useState({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const [promoInput, setPromoInput] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState(null);
-  const [promoMessage, setPromoMessage] = useState({ text: "", type: "" });
-  const [currency, setCurrency] = useState(getSelectedCurrency());
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
 
   useEffect(() => {
-    const checkCurr = () => setCurrency(getSelectedCurrency());
-    window.addEventListener("currencyChange", checkCurr);
-    return () => window.removeEventListener("currencyChange", checkCurr);
+    document.title = "Book Your Stay | Smart Hotel & Suites";
   }, []);
 
-  // Strict Validation Logic
-  const validate = (dataToValidate = booking) => {
-    const newErrors = {};
-    const today = getTodayDateString();
+  const activeRoomType = roomType || rooms[0]?.name || "";
 
-    // Full Name Validation (Alphabets only)
-    const trimmedName = dataToValidate.name.trim();
-    if (!trimmedName) {
-      newErrors.name = "Full Name is required.";
-    } else if (trimmedName.length < 3) {
-      newErrors.name = "Full Name must be at least 3 letters long.";
-    } else if (!/^[a-zA-Z\s.'-]+$/.test(trimmedName)) {
-      newErrors.name = "Full Name cannot contain numbers or special symbols.";
-    }
+  const selectedRoom = useMemo(
+    () => rooms.find((r) => r.name === activeRoomType) || rooms[0] || { name: "AC Deluxe Room", price: 2500, capacity: 2 },
+    [rooms, activeRoomType]
+  );
 
-    // Email Address Validation
-    const trimmedEmail = dataToValidate.email.trim();
-    if (!trimmedEmail) {
-      newErrors.email = "Email Address is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      newErrors.email = "Please enter a valid email address (e.g. name@example.com).";
-    }
+  const numberOfNights = useMemo(() => {
+    const ci = new Date(checkIn);
+    const co = new Date(checkOut);
+    if (Number.isNaN(ci.getTime()) || Number.isNaN(co.getTime()) || co <= ci) return 0;
+    return Math.round((co - ci) / 86400000);
+  }, [checkIn, checkOut]);
 
-    // Phone Number Validation (Exactly 10 digits starting with valid mobile range)
-    const cleanPhone = dataToValidate.phone.trim().replace(/\D/g, "");
-    if (!dataToValidate.phone.trim()) {
-      newErrors.phone = "Phone Number is required.";
-    } else if (cleanPhone.length !== 10) {
-      newErrors.phone = "Phone Number must be exactly 10 digits.";
-    } else if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      newErrors.phone = "Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.";
-    }
+  const pricing = useMemo(() => {
+    const nights = Math.max(1, numberOfNights);
+    const roomSubtotal = (selectedRoom.price || 0) * nights;
+    const addOnsTotal = selectedAddOns.reduce((sum, label) => {
+      const addon = ADDONS.find((a) => a.label === label);
+      if (!addon) return sum;
+      return sum + (addon.perNight ? addon.price * nights : addon.price);
+    }, 0);
+    const subtotal = roomSubtotal + addOnsTotal;
+    const discountAmount = calculateDiscount(subtotal, appliedPromo);
+    const taxable = Math.max(0, subtotal - discountAmount);
+    const taxes = Math.round(taxable * 0.12);
+    const totalBill = taxable + taxes;
+    return { nights, roomSubtotal, addOnsTotal, subtotal, discountAmount, taxes, totalBill };
+  }, [selectedRoom, numberOfNights, selectedAddOns, appliedPromo]);
 
-    // Guests Count Validation (1 to 5)
-    const guestsNum = Number(dataToValidate.guests);
-    if (!dataToValidate.guests || isNaN(guestsNum)) {
-      newErrors.guests = "Number of guests is required.";
-    } else if (guestsNum < 1 || guestsNum > 5) {
-      newErrors.guests = "Number of guests must be between 1 and 5.";
-    }
-
-    // Check-In Date Validation
-    if (!dataToValidate.checkIn) {
-      newErrors.checkIn = "Check-in date is required.";
-    } else if (dataToValidate.checkIn < today) {
-      newErrors.checkIn = "Check-in date cannot be in the past.";
-    }
-
-    // Check-Out Date Validation
-    if (!dataToValidate.checkOut) {
-      newErrors.checkOut = "Check-out date is required.";
-    } else if (dataToValidate.checkOut <= dataToValidate.checkIn) {
-      newErrors.checkOut = "Check-out date must be at least 1 day after Check-In.";
-    }
-
-    return newErrors;
-  };
-
-  // Keyboard Event Restriction: Name Field (Rejects numbers & symbols)
-  const handleNameKeyDown = (e) => {
-    const allowedNavigationKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter", " "];
-    if (allowedNavigationKeys.includes(e.key) || e.ctrlKey || e.metaKey) return;
-    if (!/^[a-zA-Z.'-]$/.test(e.key)) {
-      e.preventDefault(); // Block invalid key stroke instantly
-    }
-  };
-
-  // Keyboard Event Restriction: Phone Field (Rejects letters & symbols)
-  const handlePhoneKeyDown = (e) => {
-    const allowedNavigationKeys = ["Backspace", "Delete", "ArrowLeft", "ArrowRight", "Tab", "Enter"];
-    if (allowedNavigationKeys.includes(e.key) || e.ctrlKey || e.metaKey) return;
-    if (!/^\d$/.test(e.key)) {
-      e.preventDefault(); // Block invalid key stroke instantly
-    }
-  };
-
-  // Sanitized Change Handler
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    let sanitizedValue = value;
-
-    if (name === "name") {
-      // Filter out any numbers and invalid characters instantly on paste/typing
-      sanitizedValue = value.replace(/[^a-zA-Z\s.'-]/g, "");
-    } else if (name === "phone") {
-      // Filter out non-digits instantly and cap at 10 digits
-      sanitizedValue = value.replace(/\D/g, "").slice(0, 10);
-    } else if (name === "email") {
-      // Remove whitespace instantly
-      sanitizedValue = value.replace(/\s/g, "");
-    } else if (name === "guests") {
-      const digitsOnly = value.replace(/\D/g, "");
-      if (digitsOnly === "") {
-        sanitizedValue = "";
-      } else {
-        const num = parseInt(digitsOnly, 10);
-        if (num > 5) sanitizedValue = 5;
-        else if (num < 1) sanitizedValue = 1;
-        else sanitizedValue = num;
+  const validateStep = (targetStep) => {
+    const nextErrors = {};
+    if (targetStep === 1) {
+      if (!activeRoomType) nextErrors.roomType = "Please select a room.";
+      if (!checkIn) nextErrors.checkIn = "Check-in date is required.";
+      if (!checkOut) nextErrors.checkOut = "Check-out date is required.";
+      if (checkIn && checkOut && new Date(checkOut) <= new Date(checkIn)) {
+        nextErrors.checkOut = "Check-out must be after check-in.";
       }
-    } else if (name === "checkIn") {
-      const today = getTodayDateString();
-      const newCheckIn = value < today ? today : value;
-      sanitizedValue = newCheckIn;
-
-      // Auto-adjust Check-Out if it falls on or before new Check-In
-      if (booking.checkOut <= newCheckIn) {
-        const nextDay = new Date(newCheckIn);
-        nextDay.setDate(nextDay.getDate() + 1);
-        const nextDayStr = nextDay.toISOString().split("T")[0];
-        setBooking((prev) => ({
-          ...prev,
-          checkIn: newCheckIn,
-          checkOut: nextDayStr,
-        }));
-        return;
-      }
-    } else if (name === "checkOut") {
-      const minCheckOut = booking.checkIn || getTodayDateString();
-      if (value <= minCheckOut) {
-        const nextDay = new Date(minCheckOut);
-        nextDay.setDate(nextDay.getDate() + 1);
-        sanitizedValue = nextDay.toISOString().split("T")[0];
+      const maxCap = selectedRoom.capacity || 2;
+      if (guests < 1 || guests > maxCap) {
+        nextErrors.guests = `Guests must be between 1 and ${maxCap} for ${selectedRoom.name}.`;
       }
     }
-
-    const updatedBooking = { ...booking, [name]: sanitizedValue };
-    setBooking(updatedBooking);
-
-    // Live validation update
-    const fieldErrors = validate(updatedBooking);
-    setErrors((prev) => ({
-      ...prev,
-      [name]: fieldErrors[name] || "",
-    }));
-  };
-
-  const handleAddOnToggle = (addonKey) => {
-    setBooking((prev) => ({
-      ...prev,
-      addOns: {
-        ...prev.addOns,
-        [addonKey]: !prev.addOns[addonKey],
-      },
-    }));
-  };
-
-  const getRoomPricePerNight = (roomType) => {
-    if (roomType.includes("AC") && !roomType.includes("Non AC")) return 2000;
-    if (roomType.includes("Non AC")) return 1000;
-    if (roomType.includes("Luxury") || roomType.includes("Suite") || roomType.includes("Penthouse")) return 5000;
-    return 2000;
-  };
-
-  const calculateDays = () => {
-    const checkInDate = new Date(booking.checkIn);
-    const checkOutDate = new Date(booking.checkOut);
-    const diffTime = checkOutDate - checkInDate;
-    const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return days > 0 ? days : 1;
-  };
-
-  const calculateSubtotal = () => {
-    const roomPrice = getRoomPricePerNight(booking.roomType);
-    const days = calculateDays();
-    let total = roomPrice * days;
-
-    if (booking.addOns.breakfast) total += 300 * days * Number(booking.guests);
-    if (booking.addOns.extraBed) total += 500 * days;
-    if (booking.addOns.airportTransfer) total += 800;
-
-    return Math.round(total * 1.12); // Subtotal with 12% GST
-  };
-
-  const discountAmount = appliedPromo ? calculateDiscount(calculateSubtotal(), appliedPromo) : 0;
-  const calculateTotalBill = () => {
-    const subtotal = calculateSubtotal();
-    return Math.max(0, subtotal - discountAmount);
-  };
-
-  const handleApplyPromo = (e) => {
-    e.preventDefault();
-    if (!promoInput.trim()) {
-      setPromoMessage({ text: "Please enter a promo code first.", type: "error" });
-      return;
+    if (targetStep === 2) {
+      if (!name.trim()) nextErrors.name = "Full name is required.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        nextErrors.email = "Please enter a valid email address.";
+      }
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length !== 10) {
+        nextErrors.phone = "Please enter a valid 10-digit phone number.";
+      }
     }
-    const result = validatePromoCode(promoInput);
-    if (result.valid) {
-      setAppliedPromo(result.promo);
-      setPromoMessage({ text: result.message, type: "success" });
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleNext = () => {
+    if (validateStep(step)) {
+      setStep((s) => Math.min(4, s + 1));
+    }
+  };
+
+  const handleApplyPromo = () => {
+    const res = validatePromoCode(promoInput);
+    if (res.valid) {
+      setAppliedPromo(res.promo);
+      setPromoMsg(res.message);
+      showToast(res.message, "success");
     } else {
       setAppliedPromo(null);
-      setPromoMessage({ text: result.message, type: "error" });
+      setPromoMsg(res.message);
+      showToast(res.message, "warning");
     }
   };
 
-  const handleRemovePromo = () => {
-    setAppliedPromo(null);
-    setPromoInput("");
-    setPromoMessage({ text: "", type: "" });
+  const toggleAddOn = (label) => {
+    setSelectedAddOns((prev) =>
+      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]
+    );
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setIsSubmitted(true);
-
-    const validationErrors = validate();
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      window.scrollTo({ top: 150, behavior: "smooth" });
+  const handleConfirmBooking = async () => {
+    if (!validateStep(1) || !validateStep(2)) {
+      setStep(1);
       return;
     }
+    setSubmitting(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.replace(/\D/g, ""),
+        roomType: selectedRoom.name,
+        checkIn,
+        checkOut,
+        guests,
+        numberOfNights: pricing.nights,
+        addOns: selectedAddOns,
+        specialRequests: specialRequests.trim(),
+        subtotal: pricing.subtotal,
+        discountAmount: pricing.discountAmount,
+        taxes: pricing.taxes,
+        promoCode: appliedPromo ? appliedPromo.code : null,
+        totalBill: pricing.totalBill,
+      };
 
-    const selectedAddOnsList = [];
-    if (booking.addOns.breakfast) selectedAddOnsList.push("Breakfast Package");
-    if (booking.addOns.extraBed) selectedAddOnsList.push("Extra Bed");
-    if (booking.addOns.airportTransfer) selectedAddOnsList.push("Airport Pickup");
+      const res = await apiPost("/api/booking", payload);
+      const savedBooking = res.booking;
 
-    const subtotal = calculateSubtotal();
-    const totalBill = calculateTotalBill();
-    const days = calculateDays();
+      // Cache locally for offline resilience
+      try {
+        const existing = JSON.parse(localStorage.getItem("hotelBookings") || "[]");
+        localStorage.setItem("hotelBookings", JSON.stringify([savedBooking, ...existing]));
+      } catch {
+        // Ignore storage quota errors
+      }
 
-    const finalBooking = {
-      ...booking,
-      id: "BK-" + Date.now().toString().slice(-6),
-      subtotal,
-      discountAmount,
-      promoCode: appliedPromo ? appliedPromo.code : null,
-      totalBill,
-      numberOfNights: days,
-      addOns: selectedAddOnsList,
-      status: "Confirmed",
-      bookedAt: new Date().toLocaleDateString(),
-    };
+      setConfirmation({
+        booking: savedBooking,
+        emailSent: Boolean(res.emailSent),
+        emailError: res.emailError || null,
+      });
 
-    const oldBookings = JSON.parse(localStorage.getItem("hotelBookings")) || [];
-    const updatedBookings = [finalBooking, ...oldBookings];
-    localStorage.setItem("hotelBookings", JSON.stringify(updatedBookings));
-
-    // Save to records.json outside client folder via backend server
-    fetch("/api/booking", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(finalBooking),
-    }).catch((err) => console.log("Backend offline or recording failed:", err));
-
-    navigate("/bill", { state: finalBooking });
+      if (res.emailSent) {
+        showToast(`Booking ${savedBooking.id} confirmed! Confirmation email sent.`, "success");
+      } else {
+        showToast(`Booking ${savedBooking.id} saved! Email delivery warning.`, "warning");
+      }
+    } catch (err) {
+      showToast(err.message || "Could not complete booking.", "danger");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const nights = calculateDays();
-  const roomRate = getRoomPricePerNight(booking.roomType);
+  if (confirmation) {
+    const { booking, emailSent, emailError } = confirmation;
+    return (
+      <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
+        <div className="container py-4" style={{ maxWidth: "720px" }}>
+          <div className="luxury-card p-4 p-md-5 text-center fade-in-up">
+            <div
+              className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10 text-success mb-3"
+              style={{ width: "72px", height: "72px" }}
+            >
+              <FaCheckCircle size={36} />
+            </div>
+            <h2 className="font-serif-luxury fw-bold text-dark mb-2">Reservation Confirmed!</h2>
+            <p className="text-muted mb-3">
+              Thank you, <strong>{booking.name}</strong>. Your stay at Smart Hotel &amp; Suites is booked.
+            </p>
 
-  return (
-    <div className="container py-5">
-      <div className="row justify-content-center">
-        <div className="col-lg-8">
-          <div className="card shadow-lg border-0 rounded-4 overflow-hidden">
-            <div className="bg-dark text-white p-4 text-center">
-              <h2 className="fw-bold mb-1">
-                <FaBed className="me-2 text-warning" /> Reserve Your Room
-              </h2>
-              <p className="text-light small mb-0">Fill out your stay details below for instant confirmation</p>
+            <div className="d-inline-block px-4 py-2 rounded-pill bg-navy text-gold fw-bold mb-4">
+              Booking ID: {booking.id}
             </div>
 
-            <div className="card-body p-4 p-md-5">
-              {isSubmitted && Object.keys(errors).length > 0 && (
-                <div className="alert alert-danger d-flex align-items-center gap-2 mb-4 rounded-3 shadow-sm" role="alert">
-                  <FaExclamationTriangle className="fs-5 flex-shrink-0" />
-                  <div>
-                    <strong>Invalid Form Inputs!</strong> Please correct the highlighted errors before submitting.
+            {emailSent ? (
+              <div className="alert alert-success d-flex align-items-center justify-content-center gap-2 small mb-4">
+                <FaEnvelope />
+                <span>
+                  Confirmation email sent to <strong>{booking.email}</strong> and hotel admin.
+                </span>
+              </div>
+            ) : (
+              <div className="alert alert-warning d-flex align-items-start gap-2 text-start small mb-4">
+                <FaExclamationTriangle className="mt-1 flex-shrink-0" />
+                <div>
+                  <strong>Booking saved, but email could not be sent.</strong>
+                  <div className="text-muted mt-1">
+                    {emailError || "Gmail SMTP credentials are not configured on the server."}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-ivory rounded-4 p-4 text-start mb-4 small">
+              <div className="row g-2">
+                <div className="col-sm-6">
+                  <strong>Room:</strong> {booking.roomType}
+                </div>
+                <div className="col-sm-6">
+                  <strong>Guests:</strong> {booking.guests}
+                </div>
+                <div className="col-sm-6">
+                  <strong>Check-In:</strong> {booking.checkIn}
+                </div>
+                <div className="col-sm-6">
+                  <strong>Check-Out:</strong> {booking.checkOut}
+                </div>
+                <div className="col-12 border-top pt-2 mt-2 d-flex justify-content-between fs-6">
+                  <strong>Total Paid / Due:</strong>
+                  <strong className="text-dark">{formatPrice(booking.totalBill)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="d-flex flex-wrap justify-content-center gap-3">
+              <Link to="/bill" state={booking} className="btn btn-gold d-inline-flex align-items-center gap-2">
+                <FaFileInvoice /> View Invoice / Bill
+              </Link>
+              <Link to="/my-bookings" className="btn btn-outline-navy">
+                View My Bookings
+              </Link>
+              <button
+                type="button"
+                className="btn btn-outline-secondary rounded-pill px-4"
+                onClick={() => {
+                  setConfirmation(null);
+                  setStep(1);
+                }}
+              >
+                Book Another Room
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
+      <div className="container py-4">
+        <div className="text-center mb-4">
+          <span className="section-eyebrow">Instant Reservation</span>
+          <h1 className="display-6 fw-bold text-dark mb-1">Book Your Luxury Stay</h1>
+          <p className="text-muted small mb-0">
+            Complete the four simple steps below for instant confirmation.
+          </p>
+        </div>
+
+        {/* Step Progress Indicator */}
+        <div className="d-flex justify-content-center flex-wrap gap-2 mb-4">
+          {STEPS.map((s) => (
+            <button
+              key={s.num}
+              type="button"
+              disabled={s.num > step}
+              onClick={() => s.num < step && setStep(s.num)}
+              className={`btn btn-sm rounded-pill px-3 py-2 fw-semibold ${
+                step === s.num
+                  ? "btn-gold"
+                  : step > s.num
+                  ? "btn-navy"
+                  : "btn-outline-secondary"
+              }`}
+            >
+              {s.num}. {s.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="row g-4 align-items-start">
+          {/* Left Form Column */}
+          <div className="col-lg-8">
+            <div className="luxury-card p-4 p-md-5">
+              {step === 1 && (
+                <div>
+                  <h4 className="font-serif-luxury fw-bold mb-4">1. Dates &amp; Guests</h4>
+                  <div className="row g-3">
+                    <div className="col-12">
+                      <label className="form-label fw-semibold small">Select Room / Suite</label>
+                      <select
+                        className={`form-select ${errors.roomType ? "is-invalid" : ""}`}
+                        value={activeRoomType}
+                        onChange={(e) => setRoomType(e.target.value)}
+                      >
+                        {rooms.map((r) => (
+                          <option key={r.id} value={r.name}>
+                            {r.name} — {formatPrice(r.price)} / night (Max {r.capacity || 2} Guests)
+                          </option>
+                        ))}
+                      </select>
+                      {errors.roomType && <div className="invalid-feedback">{errors.roomType}</div>}
+                    </div>
+
+                    <div className="col-md-4">
+                      <label className="form-label fw-semibold small">Check-In Date</label>
+                      <input
+                        type="date"
+                        min={today}
+                        className={`form-control ${errors.checkIn ? "is-invalid" : ""}`}
+                        value={checkIn}
+                        onChange={(e) => setCheckIn(e.target.value)}
+                      />
+                      {errors.checkIn && <div className="invalid-feedback">{errors.checkIn}</div>}
+                    </div>
+
+                    <div className="col-md-4">
+                      <label className="form-label fw-semibold small">Check-Out Date</label>
+                      <input
+                        type="date"
+                        min={checkIn || today}
+                        className={`form-control ${errors.checkOut ? "is-invalid" : ""}`}
+                        value={checkOut}
+                        onChange={(e) => setCheckOut(e.target.value)}
+                      />
+                      {errors.checkOut && <div className="invalid-feedback">{errors.checkOut}</div>}
+                    </div>
+
+                    <div className="col-md-4">
+                      <label className="form-label fw-semibold small">
+                        Guests (Max {selectedRoom.capacity || 2})
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={selectedRoom.capacity || 5}
+                        className={`form-control ${errors.guests ? "is-invalid" : ""}`}
+                        value={guests}
+                        onChange={(e) => setGuests(Number(e.target.value))}
+                      />
+                      {errors.guests && <div className="invalid-feedback">{errors.guests}</div>}
+                    </div>
                   </div>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} noValidate>
-                {/* Guest Details */}
-                <h5 className="fw-bold mb-3 text-primary border-bottom pb-2">Guest Details</h5>
-                <div className="row g-3 mb-4">
-                  {/* Full Name */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Full Name <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-light"><FaUser /></span>
+              {step === 2 && (
+                <div>
+                  <h4 className="font-serif-luxury fw-bold mb-4">2. Guest Details</h4>
+                  <div className="row g-3">
+                    <div className="col-md-6">
+                      <label className="form-label fw-semibold small">Full Name</label>
                       <input
                         type="text"
-                        className={`form-control ${errors.name ? "is-invalid" : booking.name ? "is-valid" : ""}`}
-                        placeholder="Enter letters only (e.g. Rahul Sharma)"
-                        name="name"
-                        value={booking.name}
-                        onKeyDown={handleNameKeyDown}
-                        onChange={handleChange}
-                        required
+                        className={`form-control ${errors.name ? "is-invalid" : ""}`}
+                        placeholder="e.g. Aarav Sharma"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                       />
+                      {errors.name && <div className="invalid-feedback">{errors.name}</div>}
                     </div>
-                    {errors.name ? (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.name}
-                      </small>
-                    ) : (
-                      <small className="text-muted small mt-1 d-block">
-                        Letters & spaces only (No numbers allowed)
-                      </small>
-                    )}
-                  </div>
 
-                  {/* Email Address */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Email Address <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-light"><FaEnvelope /></span>
+                    <div className="col-md-6">
+                      <label className="form-label fw-semibold small">Email Address</label>
                       <input
                         type="email"
-                        className={`form-control ${errors.email ? "is-invalid" : booking.email ? "is-valid" : ""}`}
-                        placeholder="name@example.com"
-                        name="email"
-                        value={booking.email}
-                        onChange={handleChange}
-                        required
+                        className={`form-control ${errors.email ? "is-invalid" : ""}`}
+                        placeholder="guest@example.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
                       />
+                      {errors.email && <div className="invalid-feedback">{errors.email}</div>}
                     </div>
-                    {errors.email && (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.email}
-                      </small>
-                    )}
-                  </div>
 
-                  {/* Phone Number */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Phone Number <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-light"><FaPhone /></span>
+                    <div className="col-md-6">
+                      <label className="form-label fw-semibold small">10-Digit Phone Number</label>
                       <input
                         type="tel"
-                        className={`form-control ${errors.phone ? "is-invalid" : booking.phone ? "is-valid" : ""}`}
-                        placeholder="10 digit mobile number"
-                        name="phone"
-                        value={booking.phone}
-                        onKeyDown={handlePhoneKeyDown}
-                        onChange={handleChange}
-                        maxLength={10}
-                        required
+                        className={`form-control ${errors.phone ? "is-invalid" : ""}`}
+                        placeholder="9876543210"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
                       />
+                      {errors.phone && <div className="invalid-feedback">{errors.phone}</div>}
                     </div>
-                    {errors.phone ? (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.phone}
-                      </small>
-                    ) : (
-                      <small className="text-muted small mt-1 d-block">
-                        Exactly 10 digits starting with 6-9
-                      </small>
-                    )}
-                  </div>
 
-                  {/* Number of Guests */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Number of Guests <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={5}
-                      className={`form-control ${errors.guests ? "is-invalid" : "is-valid"}`}
-                      name="guests"
-                      value={booking.guests}
-                      onChange={handleChange}
-                      required
-                    />
-                    {errors.guests && (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.guests}
-                      </small>
-                    )}
-                  </div>
-                </div>
-
-                {/* Reservation Details */}
-                <h5 className="fw-bold mb-3 text-primary border-bottom pb-2">Reservation Details</h5>
-                <div className="row g-3 mb-4">
-                  {/* Select Room Type */}
-                  <div className="col-md-12">
-                    <label className="form-label fw-bold">
-                      Select Room Type <span className="text-danger">*</span>
-                    </label>
-                    <select
-                      className="form-select form-select-lg"
-                      name="roomType"
-                      value={booking.roomType}
-                      onChange={handleChange}
-                      required
-                    >
-                      <option value="AC Room">AC Deluxe Room ({formatCurrency(2000, currency)} / night)</option>
-                      <option value="Non AC Room">Non AC Economy Room ({formatCurrency(1000, currency)} / night)</option>
-                      <option value="Luxury Room">Luxury Royal Suite ({formatCurrency(5000, currency)} / night)</option>
-                    </select>
-                  </div>
-
-                  {/* Check In Date */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Check In Date <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-light"><FaCalendarAlt /></span>
-                      <input
-                        type="date"
-                        className={`form-control ${errors.checkIn ? "is-invalid" : "is-valid"}`}
-                        name="checkIn"
-                        min={getTodayDateString()}
-                        value={booking.checkIn}
-                        onChange={handleChange}
-                        required
-                      />
-                    </div>
-                    {errors.checkIn && (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.checkIn}
-                      </small>
-                    )}
-                  </div>
-
-                  {/* Check Out Date */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold">
-                      Check Out Date <span className="text-danger">*</span>
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-light"><FaCalendarAlt /></span>
-                      <input
-                        type="date"
-                        className={`form-control ${errors.checkOut ? "is-invalid" : "is-valid"}`}
-                        name="checkOut"
-                        min={booking.checkIn || getTodayDateString()}
-                        value={booking.checkOut}
-                        onChange={handleChange}
-                        required
-                      />
-                    </div>
-                    {errors.checkOut && (
-                      <small className="text-danger fw-semibold mt-1 d-block">
-                        {errors.checkOut}
-                      </small>
-                    )}
-                  </div>
-                </div>
-
-                {/* Add-On Services */}
-                <h5 className="fw-bold mb-3 text-primary border-bottom pb-2">
-                  <FaConciergeBell className="me-2" /> Add-On Services
-                </h5>
-                <div className="row g-3 mb-4">
-                  <div className="col-md-4">
-                    <div
-                      className={`card p-3 border text-center cursor-pointer ${
-                        booking.addOns.breakfast ? "border-success bg-light" : ""
-                      }`}
-                      onClick={() => handleAddOnToggle("breakfast")}
-                    >
-                      <FaCoffee className="display-6 text-warning mb-2 mx-auto" />
-                      <h6 className="fw-bold mb-1">Breakfast</h6>
-                      <small className="text-muted">{formatCurrency(300, currency)} / guest / day</small>
-                      <input
-                        type="checkbox"
-                        className="form-check-input mx-auto mt-2"
-                        checked={booking.addOns.breakfast}
-                        onChange={() => handleAddOnToggle("breakfast")}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="col-md-4">
-                    <div
-                      className={`card p-3 border text-center cursor-pointer ${
-                        booking.addOns.extraBed ? "border-success bg-light" : ""
-                      }`}
-                      onClick={() => handleAddOnToggle("extraBed")}
-                    >
-                      <FaBed className="display-6 text-primary mb-2 mx-auto" />
-                      <h6 className="fw-bold mb-1">Extra Bed</h6>
-                      <small className="text-muted">{formatCurrency(500, currency)} / night</small>
-                      <input
-                        type="checkbox"
-                        className="form-check-input mx-auto mt-2"
-                        checked={booking.addOns.extraBed}
-                        onChange={() => handleAddOnToggle("extraBed")}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="col-md-4">
-                    <div
-                      className={`card p-3 border text-center cursor-pointer ${
-                        booking.addOns.airportTransfer ? "border-success bg-light" : ""
-                      }`}
-                      onClick={() => handleAddOnToggle("airportTransfer")}
-                    >
-                      <FaConciergeBell className="display-6 text-success mb-2 mx-auto" />
-                      <h6 className="fw-bold mb-1">Airport Pickup</h6>
-                      <small className="text-muted">{formatCurrency(800, currency)} fixed</small>
-                      <input
-                        type="checkbox"
-                        className="form-check-input mx-auto mt-2"
-                        checked={booking.addOns.airportTransfer}
-                        onChange={() => handleAddOnToggle("airportTransfer")}
+                    <div className="col-12">
+                      <label className="form-label fw-semibold small">Special Requests (Optional)</label>
+                      <textarea
+                        rows="3"
+                        className="form-control"
+                        placeholder="High floor, early check-in, vegetarian breakfast..."
+                        value={specialRequests}
+                        onChange={(e) => setSpecialRequests(e.target.value)}
                       />
                     </div>
                   </div>
                 </div>
+              )}
 
-                {/* Promo Code Coupon Box */}
-                <h5 className="fw-bold mb-3 text-primary border-bottom pb-2">
-                  <FaTag className="me-2" /> Promotional Coupon
-                </h5>
-                <div className="mb-4">
+              {step === 3 && (
+                <div>
+                  <h4 className="font-serif-luxury fw-bold mb-4">3. Add-Ons &amp; Promo Code</h4>
+                  <div className="row g-3 mb-4">
+                    {ADDONS.map((addon) => {
+                      const checked = selectedAddOns.includes(addon.label);
+                      return (
+                        <div key={addon.id} className="col-md-6">
+                          <label
+                            className={`d-flex justify-content-between align-items-center p-3 rounded-3 border cursor-pointer ${
+                              checked ? "border-warning bg-ivory" : "border-light-subtle"
+                            }`}
+                            style={{ cursor: "pointer" }}
+                          >
+                            <div className="form-check mb-0">
+                              <input
+                                type="checkbox"
+                                className="form-check-input"
+                                checked={checked}
+                                onChange={() => toggleAddOn(addon.label)}
+                              />
+                              <span className="form-check-label fw-semibold small ms-1">
+                                {addon.label}
+                              </span>
+                            </div>
+                            <span className="small fw-bold text-dark">
+                              +{formatPrice(addon.price)}
+                              {addon.perNight ? "/night" : ""}
+                            </span>
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <label className="form-label fw-semibold small">
+                    <FaTag className="text-gold me-1" /> Promo Code (Try: WELCOME10, LUXURY20, VIP10)
+                  </label>
                   <div className="input-group">
-                    <span className="input-group-text bg-white">
-                      <FaTag className="text-muted" />
-                    </span>
                     <input
                       type="text"
                       className="form-control text-uppercase"
-                      placeholder="Try 'WELCOME10', 'LUXURY20', or 'SAVE500'"
+                      placeholder="Enter promo code"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      disabled={!!appliedPromo}
                     />
-                    {appliedPromo ? (
-                      <button
-                        type="button"
-                        className="btn btn-outline-danger d-flex align-items-center gap-1"
-                        onClick={handleRemovePromo}
-                      >
-                        <FaTimesCircle /> Remove Code
-                      </button>
+                    <button type="button" className="btn btn-navy" onClick={handleApplyPromo}>
+                      Apply
+                    </button>
+                  </div>
+                  {promoMsg && (
+                    <div className={`small mt-2 ${appliedPromo ? "text-success" : "text-danger"}`}>
+                      {promoMsg}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {step === 4 && (
+                <div>
+                  <h4 className="font-serif-luxury fw-bold mb-4">4. Review &amp; Confirm</h4>
+                  <div className="bg-ivory rounded-4 p-4 small d-flex flex-column gap-2 mb-3">
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Guest Name</span>
+                      <strong>{name}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Email</span>
+                      <strong>{email}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Phone</span>
+                      <strong>{phone}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Suite</span>
+                      <strong>{selectedRoom.name}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Stay Dates</span>
+                      <strong>
+                        {checkIn} → {checkOut} ({pricing.nights} nights)
+                      </strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Guests</span>
+                      <strong>{guests}</strong>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                      <span className="text-muted">Add-Ons</span>
+                      <strong>{selectedAddOns.length > 0 ? selectedAddOns.join(", ") : "None"}</strong>
+                    </div>
+                  </div>
+                  <p className="small text-muted mb-0">
+                    By confirming, you agree to standard check-in (2:00 PM) and check-out (11:00 AM) policies.
+                  </p>
+                </div>
+              )}
+
+              {/* Navigation Buttons */}
+              <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                {step > 1 ? (
+                  <button
+                    type="button"
+                    className="btn btn-outline-navy d-inline-flex align-items-center gap-2"
+                    onClick={() => setStep((s) => s - 1)}
+                    disabled={submitting}
+                  >
+                    <FaArrowLeft /> Back
+                  </button>
+                ) : (
+                  <div />
+                )}
+
+                {step < 4 ? (
+                  <button
+                    type="button"
+                    className="btn btn-gold d-inline-flex align-items-center gap-2"
+                    onClick={handleNext}
+                  >
+                    Continue <FaArrowRight />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-gold px-4 d-inline-flex align-items-center gap-2"
+                    onClick={handleConfirmBooking}
+                    disabled={submitting}
+                  >
+                    {submitting ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" role="status" />
+                        Confirming...
+                      </>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn-dark fw-bold"
-                        onClick={handleApplyPromo}
-                      >
-                        Apply Code
-                      </button>
+                      <>
+                        <FaCheckCircle /> Confirm Reservation
+                      </>
                     )}
-                  </div>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
 
-                  {promoMessage.text && (
-                    <div
-                      className={`mt-2 small d-flex align-items-center gap-1 ${
-                        promoMessage.type === "success" ? "text-success fw-bold" : "text-danger fw-bold"
-                      }`}
-                    >
-                      {promoMessage.type === "success" ? <FaCheckCircle /> : <FaTimesCircle />}
-                      {promoMessage.text}
-                    </div>
-                  )}
+          {/* Right Live Price Summary Card */}
+          <div className="col-lg-4">
+            <div className="luxury-card p-4 position-sticky" style={{ top: "96px" }}>
+              <img
+                src={selectedRoom.image || "/img/hotel-01.jpg"}
+                alt={selectedRoom.name}
+                className="w-100 rounded-3 mb-3"
+                style={{ height: "160px", objectFit: "cover" }}
+              />
+              <h5 className="font-serif-luxury fw-bold mb-1">{selectedRoom.name}</h5>
+              <p className="small text-muted mb-3">
+                {pricing.nights} {pricing.nights === 1 ? "Night" : "Nights"} • {guests}{" "}
+                {guests === 1 ? "Guest" : "Guests"}
+              </p>
+
+              <div className="d-flex flex-column gap-2 small border-top pt-3">
+                <div className="d-flex justify-content-between">
+                  <span className="text-muted">
+                    Room ({formatPrice(selectedRoom.price)} × {pricing.nights})
+                  </span>
+                  <span className="fw-semibold">{formatPrice(pricing.roomSubtotal)}</span>
                 </div>
 
-                {/* Price Breakdown Banner */}
-                <div className="card bg-light border-0 p-4 mb-4 rounded-3">
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="text-muted">
-                      Base Room Rate ({nights} night{nights > 1 ? "s" : ""}):
-                    </span>
-                    <span className="fw-bold">{formatCurrency(roomRate * nights, currency)}</span>
+                {pricing.addOnsTotal > 0 && (
+                  <div className="d-flex justify-content-between">
+                    <span className="text-muted">Add-Ons</span>
+                    <span className="fw-semibold">{formatPrice(pricing.addOnsTotal)}</span>
                   </div>
+                )}
 
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="text-muted">Taxes & Service Charge (12% GST):</span>
-                    <span className="fw-bold">Included</span>
-                  </div>
-
-                  {appliedPromo && (
-                    <div className="d-flex justify-content-between align-items-center mb-2 text-success">
-                      <span>
-                        <FaTag className="me-1" /> Promo Discount ({appliedPromo.code}):
-                      </span>
-                      <span className="fw-bold">-{formatCurrency(discountAmount, currency)}</span>
-                    </div>
-                  )}
-
-                  <div className="d-flex justify-content-between align-items-center border-top pt-2 mt-2">
-                    <span className="fs-5 fw-bold text-dark">Estimated Total:</span>
-                    <span className="fs-3 fw-bold text-success">
-                      {formatCurrency(calculateTotalBill(), currency)}
-                    </span>
-                  </div>
+                <div className="d-flex justify-content-between">
+                  <span className="text-muted">Subtotal</span>
+                  <span className="fw-semibold">{formatPrice(pricing.subtotal)}</span>
                 </div>
 
-                <button type="submit" className="btn btn-success btn-lg w-100 py-3 fw-bold shadow">
-                  Confirm & Generate Invoice
-                </button>
-              </form>
+                {pricing.discountAmount > 0 && (
+                  <div className="d-flex justify-content-between text-success">
+                    <span>Discount ({appliedPromo?.code})</span>
+                    <span>-{formatPrice(pricing.discountAmount)}</span>
+                  </div>
+                )}
+
+                <div className="d-flex justify-content-between">
+                  <span className="text-muted">Taxes &amp; GST (12%)</span>
+                  <span className="fw-semibold">{formatPrice(pricing.taxes)}</span>
+                </div>
+
+                <div className="d-flex justify-content-between border-top pt-3 mt-1 fs-5 fw-bold text-dark">
+                  <span>Total</span>
+                  <span className="text-gold">{formatPrice(pricing.totalBill)}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

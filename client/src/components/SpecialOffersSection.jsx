@@ -1,112 +1,106 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FaTag, FaCopy, FaCheck, FaGem, FaGift, FaPercentage } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import { FaCheck, FaCopy, FaGem, FaGift, FaPercentage, FaTag } from "react-icons/fa";
 
-const offers = [
+const OFFERS = [
   {
     code: "LUXURY20",
     badge: "20% OFF",
     title: "Luxury Suite Experience",
-    description: "Get 20% flat discount on all Luxury Royal Suites & Presidential Penthouses.",
-    icon: <FaGem className="display-4 text-warning" />,
-    gradient: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+    description: "Enjoy 20% instant savings on all Royal Suites and Presidential Penthouses.",
+    icon: FaGem,
   },
   {
     code: "WELCOME10",
     badge: "10% OFF",
-    title: "New Guest Welcome Deal",
-    description: "Enjoy 10% instant discount on your first hotel stay with complimentary breakfast.",
-    icon: <FaGift className="display-4 text-danger" />,
-    gradient: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+    title: "First-Stay Welcome Deal",
+    description: "Get 10% off your first reservation across any room category.",
+    icon: FaGift,
   },
   {
     code: "ROYAL15",
     badge: "15% OFF",
     title: "Executive Royal Special",
-    description: "Save 15% on Royal & AC Suites when booking 2 or more consecutive nights.",
-    icon: <FaPercentage className="display-4 text-success" />,
-    gradient: "linear-gradient(135deg, #064e3b 0%, #022c22 100%)",
+    description: "Save 15% on executive stays when booking two or more nights.",
+    icon: FaPercentage,
   },
 ];
 
 const SpecialOffersSection = () => {
-  const navigate = useNavigate();
   const [copiedCode, setCopiedCode] = useState("");
 
   const handleCopy = (code) => {
-    navigator.clipboard.writeText(code);
+    navigator.clipboard?.writeText(code);
     setCopiedCode(code);
-    setTimeout(() => setCopiedCode(""), 3000);
+    setTimeout(() => setCopiedCode(""), 2500);
   };
 
   return (
-    <section className="py-5 bg-dark text-white border-top border-bottom border-secondary border-opacity-25" style={{ background: "#0b0f19" }}>
+    <section className="py-5 bg-ivory">
       <div className="container py-4">
-        <div className="text-center mb-5">
-          <span className="badge bg-warning text-dark text-uppercase px-3 py-2 rounded-pill mb-2 fw-bold d-inline-flex align-items-center gap-1">
-            <FaTag /> Exclusive Savings
+        <div className="text-center mx-auto mb-5" style={{ maxWidth: "640px" }}>
+          <span className="section-eyebrow d-inline-flex align-items-center gap-1">
+            <FaTag /> Exclusive Privileges
           </span>
-          <h2 className="fw-extrabold display-6 text-white mb-2" style={{ fontWeight: 800 }}>
-            Special Offers & Promo Codes
-          </h2>
-          <p className="text-muted fs-5">
-            Use these verified promo codes at checkout for instant discounts
+          <h2 className="display-6 fw-bold text-dark mb-2">Special Offers &amp; Promo Codes</h2>
+          <p className="text-muted mb-0">
+            Copy a privilege code below and apply it at checkout for instant savings.
           </p>
         </div>
 
         <div className="row g-4">
-          {offers.map((offer) => (
-            <div key={offer.code} className="col-lg-4 col-md-6">
-              <div
-                className="card border border-warning border-opacity-25 rounded-4 p-4 h-100 text-white shadow-lg position-relative overflow-hidden transition-all hover-translate"
-                style={{ background: offer.gradient }}
-              >
-                <div className="d-flex justify-content-between align-items-start mb-3">
-                  {offer.icon}
-                  <span className="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill fs-6 shadow">
-                    {offer.badge}
-                  </span>
-                </div>
-
-                <h4 className="fw-bold text-white mb-2">{offer.title}</h4>
-                <p className="text-light opacity-75 small flex-grow-1 mb-4">
-                  {offer.description}
-                </p>
-
-                <div className="p-3 bg-black bg-opacity-40 rounded-3 border border-secondary border-opacity-50 d-flex align-items-center justify-content-between mb-3">
-                  <div>
-                    <small className="text-muted d-block" style={{ fontSize: "0.75rem" }}>
-                      PROMO CODE:
-                    </small>
-                    <span className="fw-extrabold text-warning tracking-wider fs-5">
-                      {offer.code}
+          {OFFERS.map((offer) => {
+            const Icon = offer.icon;
+            const isCopied = copiedCode === offer.code;
+            return (
+              <div key={offer.code} className="col-lg-4 col-md-6">
+                <div className="luxury-card p-4 h-100 d-flex flex-column bg-navy text-white border-0">
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <div
+                      className="d-inline-flex align-items-center justify-content-center rounded-circle"
+                      style={{
+                        width: "44px",
+                        height: "44px",
+                        backgroundColor: "rgba(201, 162, 39, 0.16)",
+                        color: "#e0be53",
+                      }}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <span className="badge rounded-pill bg-warning text-dark fw-bold px-3 py-2">
+                      {offer.badge}
                     </span>
                   </div>
-                  <button
-                    className="btn btn-outline-warning btn-sm rounded-pill px-3 d-flex align-items-center gap-1"
-                    onClick={() => handleCopy(offer.code)}
-                  >
-                    {copiedCode === offer.code ? (
-                      <>
-                        <FaCheck className="text-success" /> Copied!
-                      </>
-                    ) : (
-                      <>
-                        <FaCopy /> Copy
-                      </>
-                    )}
-                  </button>
-                </div>
 
-                <button
-                  className="btn btn-warning w-100 fw-bold rounded-pill py-2 shadow hover-scale"
-                  onClick={() => navigate("/booking")}
-                >
-                  Book Stay With This Code
-                </button>
+                  <h5 className="font-serif-luxury fw-bold text-white mb-2">{offer.title}</h5>
+                  <p className="small text-white-50 mb-4 flex-grow-1">{offer.description}</p>
+
+                  <div className="d-flex align-items-center justify-content-between gap-2 p-2 px-3 rounded-3 bg-white bg-opacity-10 mb-3">
+                    <code className="text-gold fw-bold fs-6">{offer.code}</code>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-light rounded-pill px-3"
+                      onClick={() => handleCopy(offer.code)}
+                    >
+                      {isCopied ? (
+                        <>
+                          <FaCheck className="me-1 text-gold" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <FaCopy className="me-1" /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <Link to={`/booking?promo=${offer.code}`} className="btn btn-gold btn-sm w-100">
+                    Book with {offer.code}
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,11 +1,93 @@
 /**
- * Premium Luxury Email Template for Hotel Booking Notifications
- * Optimized for desktop and mobile email clients (Gmail, Outlook, Apple Mail)
+ * Responsive, email-client-safe HTML templates for Smart Hotel Room Booking System
+ * Uses table-based layout and inline CSS for Gmail, Outlook, and Apple Mail compatibility.
  */
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function formatINR(val) {
+  const num = Number(val) || 0;
+  return "₹" + Math.round(num).toLocaleString("en-IN");
+}
+
+function emailShell({ title, badgeText, badgeBg, badgeColor, subtitle, bodyHtml, footerEmail }) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0b132b;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#1e293b;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b132b;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #1e293b;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#0b132b;padding:34px 28px;text-align:center;border-bottom:3px solid #c9a227;">
+              <div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:50%;background-color:#c9a227;color:#0b132b;font-size:24px;font-weight:700;margin-bottom:12px;">
+                ★
+              </div>
+              <h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:1.2px;color:#ffffff;text-transform:uppercase;">
+                SMART HOTEL <span style="color:#c9a227;">&amp; SUITES</span>
+              </h1>
+              <p style="margin:6px 0 0 0;font-size:12px;letter-spacing:2px;color:#cbd5e1;text-transform:uppercase;">
+                Luxury Hospitality &amp; Smart Reservations
+              </p>
+            </td>
+          </tr>
+
+          <!-- Status Banner -->
+          <tr>
+            <td style="background-color:#f8fafc;padding:22px 28px;text-align:center;border-bottom:1px solid #e2e8f0;">
+              <span style="display:inline-block;background-color:${badgeBg};color:${badgeColor};font-size:12px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;padding:6px 16px;border-radius:999px;">
+                ${escapeHtml(badgeText)}
+              </span>
+              <p style="margin:10px 0 0 0;font-size:14px;color:#475569;line-height:1.5;">
+                ${subtitle}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:28px;">
+              ${bodyHtml}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#0b132b;color:#94a3b8;padding:24px 28px;text-align:center;font-size:12px;line-height:1.7;">
+              <p style="margin:0 0 4px 0;color:#ffffff;font-weight:600;font-size:13px;">
+                Smart Hotel &amp; Suites
+              </p>
+              <p style="margin:0 0 8px 0;">
+                Lakeview Promenade, Bhopal, Madhya Pradesh • +91 95890 18011 • concierge@smarthotel.in
+              </p>
+              <p style="margin:0;font-size:11px;color:#64748b;">
+                Sent to ${escapeHtml(footerEmail)} • © ${new Date().getFullYear()} Smart Hotel &amp; Suites
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
 
 function generateBookingEmailHtml(booking, options = {}) {
   const {
-    id = "BK-" + Date.now().toString().slice(-6),
+    id = "BK-N/A",
     name = "Guest",
     email = "N/A",
     phone = "N/A",
@@ -17,264 +99,212 @@ function generateBookingEmailHtml(booking, options = {}) {
     addOns = [],
     subtotal = 0,
     discountAmount = 0,
+    taxes = 0,
     promoCode = null,
     totalBill = 0,
     bookedAt = new Date().toLocaleDateString("en-IN"),
   } = booking;
 
-  const isOwnerCopy = options.isOwner !== false;
+  const isOwner = options.isOwner !== false;
+  const targetEmail = options.targetEmail || "001stiwari9589@gmail.com";
+  const addOnsArr = Array.isArray(addOns) ? addOns : [];
+  const addOnsText = addOnsArr.length > 0 ? addOnsArr.map(escapeHtml).join(", ") : "None";
+
+  const bodyHtml = `
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+      <tr>
+        <td style="padding:16px 18px;">
+          <table width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+              <td style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.8px;">Booking Reference</td>
+              <td align="right" style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.8px;">Booked On</td>
+            </tr>
+            <tr>
+              <td style="font-size:18px;font-weight:700;color:#0b132b;padding-top:4px;">${escapeHtml(id)}</td>
+              <td align="right" style="font-size:14px;font-weight:600;color:#334155;padding-top:4px;">${escapeHtml(bookedAt)}</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+
+    <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;letter-spacing:0.8px;color:#0b132b;border-bottom:2px solid #c9a227;padding-bottom:6px;">
+      Guest Information
+    </h3>
+    <table width="100%" cellpadding="6" cellspacing="0" border="0" style="margin-bottom:20px;font-size:14px;">
+      <tr>
+        <td width="38%" style="color:#64748b;">Guest Name</td>
+        <td style="font-weight:600;color:#0f172a;">${escapeHtml(name)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Email Address</td>
+        <td style="font-weight:600;color:#0f172a;">${escapeHtml(email)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Phone Number</td>
+        <td style="font-weight:600;color:#0f172a;">${escapeHtml(phone)}</td>
+      </tr>
+    </table>
+
+    <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;letter-spacing:0.8px;color:#0b132b;border-bottom:2px solid #c9a227;padding-bottom:6px;">
+      Reservation Summary
+    </h3>
+    <table width="100%" cellpadding="8" cellspacing="0" border="0" style="margin-bottom:20px;font-size:14px;border:1px solid #e2e8f0;border-radius:8px;">
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Room / Suite</td>
+        <td align="right" style="font-weight:700;color:#0b132b;border-bottom:1px solid #e2e8f0;">${escapeHtml(roomType)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Check-In</td>
+        <td align="right" style="font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(checkIn)} (from 2:00 PM)</td>
+      </tr>
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Check-Out</td>
+        <td align="right" style="font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(checkOut)} (until 11:00 AM)</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;border-bottom:1px solid #e2e8f0;">Duration &amp; Guests</td>
+        <td align="right" style="font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">${numberOfNights} Night(s) • ${guests} Guest(s)</td>
+      </tr>
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;">Add-Ons</td>
+        <td align="right" style="font-weight:600;color:#0f172a;">${addOnsText}</td>
+      </tr>
+    </table>
+
+    <h3 style="margin:0 0 10px 0;font-size:14px;text-transform:uppercase;letter-spacing:0.8px;color:#0b132b;border-bottom:2px solid #c9a227;padding-bottom:6px;">
+      Payment Breakdown
+    </h3>
+    <table width="100%" cellpadding="6" cellspacing="0" border="0" style="font-size:14px;margin-bottom:18px;">
+      <tr>
+        <td style="color:#64748b;">Subtotal (Room + Add-Ons)</td>
+        <td align="right" style="font-weight:600;">${formatINR(subtotal || totalBill)}</td>
+      </tr>
+      ${
+        Number(discountAmount) > 0
+          ? `<tr>
+              <td style="color:#15803d;">Promo Discount ${promoCode ? `(${escapeHtml(promoCode)})` : ""}</td>
+              <td align="right" style="font-weight:600;color:#15803d;">- ${formatINR(discountAmount)}</td>
+            </tr>`
+          : ""
+      }
+      ${
+        Number(taxes) > 0
+          ? `<tr>
+              <td style="color:#64748b;">Taxes &amp; GST (12%)</td>
+              <td align="right" style="font-weight:600;">${formatINR(taxes)}</td>
+            </tr>`
+          : ""
+      }
+      <tr>
+        <td colspan="2" style="border-top:2px solid #0b132b;padding-top:10px;"></td>
+      </tr>
+      <tr>
+        <td style="font-size:16px;font-weight:700;color:#0b132b;">Total Amount</td>
+        <td align="right" style="font-size:20px;font-weight:800;color:#b45309;">${formatINR(totalBill)}</td>
+      </tr>
+    </table>
+
+    <div style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:14px 16px;font-size:13px;color:#78350f;line-height:1.6;">
+      <strong>Check-in Information:</strong> Please present a valid government photo ID at the front desk upon arrival. For early check-in or chauffeur pickup, contact our 24/7 concierge at <strong>+91 95890 18011</strong>.
+    </div>
+  `;
+
+  return emailShell({
+    title: isOwner ? `New Booking Received - ${id}` : `Booking Confirmed - ${id}`,
+    badgeText: isOwner ? "New Booking Received" : "Booking Confirmed",
+    badgeBg: isOwner ? "#fef3c7" : "#dcfce7",
+    badgeColor: isOwner ? "#92400e" : "#166534",
+    subtitle: isOwner
+      ? `A new reservation has been placed by <strong>${escapeHtml(name)}</strong>.`
+      : `Dear <strong>${escapeHtml(name)}</strong>, thank you for choosing Smart Hotel &amp; Suites. Your stay is confirmed.`,
+    bodyHtml,
+    footerEmail: targetEmail,
+  });
+}
+
+function generateCancellationEmailHtml(booking, options = {}) {
+  const isOwner = options.isOwner !== false;
   const targetEmail = options.targetEmail || "001stiwari9589@gmail.com";
 
-  // Format currency
-  const formatINR = (val) => {
-    const num = Number(val) || 0;
-    return "₹" + num.toLocaleString("en-IN");
-  };
+  const bodyHtml = `
+    <p style="font-size:14px;color:#334155;line-height:1.6;margin-top:0;">
+      ${
+        isOwner
+          ? `Guest <strong>${escapeHtml(booking.name)}</strong> (${escapeHtml(booking.email)}) has cancelled reservation <strong>${escapeHtml(booking.id)}</strong>.`
+          : `Dear <strong>${escapeHtml(booking.name)}</strong>, your reservation <strong>${escapeHtml(booking.id)}</strong> has been cancelled as requested.`
+      }
+    </p>
+    <table width="100%" cellpadding="8" cellspacing="0" border="0" style="border:1px solid #e2e8f0;border-radius:8px;font-size:14px;">
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;">Booking ID</td>
+        <td align="right" style="font-weight:700;">${escapeHtml(booking.id)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Room / Suite</td>
+        <td align="right" style="font-weight:600;">${escapeHtml(booking.roomType)}</td>
+      </tr>
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;">Dates</td>
+        <td align="right" style="font-weight:600;">${escapeHtml(booking.checkIn)} → ${escapeHtml(booking.checkOut)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Total Bill</td>
+        <td align="right" style="font-weight:700;">${formatINR(booking.totalBill)}</td>
+      </tr>
+    </table>
+  `;
 
-  // Add-ons list HTML
-  const addOnsArray = Array.isArray(addOns) ? addOns : [];
-  const addOnsBadges =
-    addOnsArray.length > 0
-      ? addOnsArray
-          .map(
-            (addon) =>
-              `<span style="display:inline-block;background-color:#fef3c7;color:#92400e;font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;margin:4px 4px 4px 0;border:1px solid #fde68a;">✨ ${addon}</span>`
-          )
-          .join(" ")
-      : `<span style="color:#64748b;font-size:13px;font-style:italic;">None selected</span>`;
+  return emailShell({
+    title: `Booking Cancelled - ${booking.id}`,
+    badgeText: "Booking Cancelled",
+    badgeBg: "#fee2e2",
+    badgeColor: "#991b1b",
+    subtitle: "Reservation status has been updated to Cancelled.",
+    bodyHtml,
+    footerEmail: targetEmail,
+  });
+}
 
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>New Room Booking - ${id}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#0b1120;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#1e293b;-webkit-font-smoothing:antialiased;">
-  <!-- Outer Wrapper -->
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b1120;padding:30px 10px;">
-    <tr>
-      <td align="center">
-        <!-- Main Email Container -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:650px;background-color:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);">
-          
-          <!-- Header Banner -->
-          <tr>
-            <td style="background:linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);padding:40px 30px;text-align:center;border-bottom:3px solid #f59e0b;">
-              <!-- Logo / Crest -->
-              <table align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 15px auto;">
-                <tr>
-                  <td style="background:linear-gradient(135deg,#f59e0b,#d97706);width:56px;height:56px;border-radius:50%;text-align:center;vertical-align:middle;box-shadow:0 8px 16px rgba(245,158,11,0.35);">
-                    <span style="font-size:28px;line-height:56px;">🏨</span>
-                  </td>
-                </tr>
-              </table>
-              <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:1px;color:#ffffff;text-transform:uppercase;">
-                Smart Hotel <span style="color:#f59e0b;">& Suites</span>
-              </h1>
-              <p style="margin:6px 0 0 0;font-size:13px;letter-spacing:2px;color:#94a3b8;text-transform:uppercase;font-weight:500;">
-                ★ ★ ★ ★ ★ Luxury Hospitality System
-              </p>
-            </td>
-          </tr>
+function generateContactEmailHtml(contactData, options = {}) {
+  const targetEmail = options.targetEmail || "001stiwari9589@gmail.com";
+  const bodyHtml = `
+    <table width="100%" cellpadding="8" cellspacing="0" border="0" style="border:1px solid #e2e8f0;border-radius:8px;font-size:14px;margin-bottom:16px;">
+      <tr style="background-color:#f8fafc;">
+        <td width="30%" style="color:#64748b;">From</td>
+        <td style="font-weight:700;">${escapeHtml(contactData.name)}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Email</td>
+        <td style="font-weight:600;">${escapeHtml(contactData.email)}</td>
+      </tr>
+      <tr style="background-color:#f8fafc;">
+        <td style="color:#64748b;">Phone</td>
+        <td style="font-weight:600;">${escapeHtml(contactData.phone || "Not provided")}</td>
+      </tr>
+      <tr>
+        <td style="color:#64748b;">Subject</td>
+        <td style="font-weight:600;">${escapeHtml(contactData.subject || "General Enquiry")}</td>
+      </tr>
+    </table>
+    <div style="background-color:#f8fafc;border-left:4px solid #c9a227;padding:14px 16px;font-size:14px;color:#1e293b;line-height:1.6;">
+      ${escapeHtml(contactData.message).replace(/\n/g, "<br/>")}
+    </div>
+  `;
 
-          <!-- Alert Title & Booking Reference -->
-          <tr>
-            <td style="background-color:#fffbeb;padding:22px 30px;border-bottom:1px solid #fef3c7;">
-              <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td>
-                    <span style="display:inline-block;background-color:#d97706;color:#ffffff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">
-                      ${isOwnerCopy ? "🔔 NEW RESERVATION ALERT" : "🎉 BOOKING CONFIRMATION"}
-                    </span>
-                    <h2 style="margin:4px 0 2px 0;font-size:19px;font-weight:700;color:#78350f;">
-                      ${isOwnerCopy ? "A New Room Has Been Booked!" : "Your Reservation is Confirmed!"}
-                    </h2>
-                    <p style="margin:0;font-size:13px;color:#92400e;">
-                      Reservation Reference: <strong style="color:#b45309;font-family:monospace;font-size:15px;">#${id}</strong> • Booked on: ${bookedAt}
-                    </p>
-                  </td>
-                  <td align="right" style="vertical-align:middle;">
-                    <span style="display:inline-block;background-color:#10b981;color:#ffffff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:20px;text-transform:uppercase;box-shadow:0 2px 4px rgba(16,185,129,0.25);">
-                      ✓ Confirmed
-                    </span>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <!-- Main Content Body -->
-          <tr>
-            <td style="padding:32px 30px;">
-
-              <!-- Two Column Details: Guest Info & Stay Details -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
-                <tr>
-                  <!-- Guest Details Box -->
-                  <td width="48%" style="vertical-align:top;background-color:#f8fafc;padding:20px;border-radius:12px;border:1px solid #e2e8f0;">
-                    <h3 style="margin:0 0 14px 0;font-size:14px;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;">
-                      👤 Guest Information
-                    </h3>
-                    <table width="100%" cellpadding="4" cellspacing="0" border="0" style="font-size:13px;">
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;" width="70">Name:</td>
-                        <td style="color:#0f172a;font-weight:700;">${name}</td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Email:</td>
-                        <td><a href="mailto:${email}" style="color:#2563eb;text-decoration:none;font-weight:600;">${email}</a></td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Phone:</td>
-                        <td><a href="tel:${phone}" style="color:#0f172a;text-decoration:none;font-weight:700;">${phone}</a></td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Guests:</td>
-                        <td style="color:#0f172a;font-weight:600;">👥 ${guests} Guest(s)</td>
-                      </tr>
-                    </table>
-                  </td>
-
-                  <!-- Spacing -->
-                  <td width="4%"></td>
-
-                  <!-- Stay Details Box -->
-                  <td width="48%" style="vertical-align:top;background-color:#f8fafc;padding:20px;border-radius:12px;border:1px solid #e2e8f0;">
-                    <h3 style="margin:0 0 14px 0;font-size:14px;font-weight:700;color:#0f172a;text-transform:uppercase;letter-spacing:0.5px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;">
-                      🛏️ Stay Information
-                    </h3>
-                    <table width="100%" cellpadding="4" cellspacing="0" border="0" style="font-size:13px;">
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;" width="75">Room:</td>
-                        <td style="color:#d97706;font-weight:700;">${roomType}</td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Check-In:</td>
-                        <td style="color:#0f172a;font-weight:600;">📅 ${checkIn}</td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Check-Out:</td>
-                        <td style="color:#0f172a;font-weight:600;">📅 ${checkOut}</td>
-                      </tr>
-                      <tr>
-                        <td style="color:#64748b;font-weight:500;">Duration:</td>
-                        <td style="color:#0f172a;font-weight:700;">🌙 ${numberOfNights} Night(s)</td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Add-ons Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;padding:16px 20px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:24px;">
-                <tr>
-                  <td>
-                    <div style="font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">
-                      ✨ Selected Packages & Add-Ons
-                    </div>
-                    <div>
-                      ${addOnsBadges}
-                    </div>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Financial & Billing Breakdown Table -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:28px;">
-                <tr style="background-color:#0f172a;color:#ffffff;">
-                  <td style="padding:14px 18px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">
-                    💳 Bill Breakdown & Payment Summary
-                  </td>
-                  <td align="right" style="padding:14px 18px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">
-                    Amount
-                  </td>
-                </tr>
-                <tr style="background-color:#ffffff;border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:12px 18px;font-size:14px;color:#334155;">
-                    Stay Charges (${numberOfNights} Night${numberOfNights > 1 ? "s" : ""} × ${roomType})
-                  </td>
-                  <td align="right" style="padding:12px 18px;font-size:14px;font-weight:600;color:#0f172a;">
-                    ${formatINR(subtotal)}
-                  </td>
-                </tr>
-
-                ${
-                  discountAmount > 0
-                    ? `
-                <tr style="background-color:#f0fdf4;border-bottom:1px solid #bbf7d0;">
-                  <td style="padding:12px 18px;font-size:14px;color:#166534;">
-                    🎁 Promo Discount ${promoCode ? `<span style="font-weight:700;background-color:#dcfce7;padding:2px 8px;border-radius:4px;font-size:12px;">(${promoCode})</span>` : ""}
-                  </td>
-                  <td align="right" style="padding:12px 18px;font-size:14px;font-weight:700;color:#16a34a;">
-                    - ${formatINR(discountAmount)}
-                  </td>
-                </tr>
-                `
-                    : ""
-                }
-
-                <tr style="background:linear-gradient(135deg, #fef3c7, #fde68a);font-size:16px;">
-                  <td style="padding:16px 18px;font-weight:800;color:#78350f;">
-                    TOTAL AMOUNT DUE / PAID:
-                  </td>
-                  <td align="right" style="padding:16px 18px;font-size:20px;font-weight:800;color:#b45309;">
-                    ${formatINR(totalBill)}
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Quick Action Buttons for Owner / Reception -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="text-align:center;margin-bottom:10px;">
-                <tr>
-                  <td align="center">
-                    <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-                      <tr>
-                        <td style="padding:0 6px;">
-                          <a href="tel:${phone}" style="display:inline-block;background-color:#0f172a;color:#ffffff;font-size:13px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;box-shadow:0 4px 6px -1px rgba(0,0,0,0.1);">
-                            📞 Call Guest (${phone})
-                          </a>
-                        </td>
-                        <td style="padding:0 6px;">
-                          <a href="mailto:${email}?subject=Booking%20Confirmation%20${id}%20-%20Smart%20Hotel" style="display:inline-block;background-color:#f59e0b;color:#0f172a;font-size:13px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;box-shadow:0 4px 6px -1px rgba(245,158,11,0.25);">
-                            ✉️ Reply to Guest
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-
-            </td>
-          </tr>
-
-          <!-- Footer Section -->
-          <tr>
-            <td style="background-color:#0f172a;color:#94a3b8;padding:26px 30px;text-align:center;font-size:12px;line-height:1.7;border-top:1px solid #1e293b;">
-              <p style="margin:0 0 6px 0;color:#f1f5f9;font-weight:600;font-size:13px;">
-                Smart Hotel Management System
-              </p>
-              <p style="margin:0 0 10px 0;">
-                Notification dispatched to: <strong style="color:#f59e0b;">${targetEmail}</strong><br>
-                Location: Madhya Pradesh, India • Phone: +91 9589 018011
-              </p>
-              <p style="margin:0;font-size:11px;color:#64748b;">
-                © ${new Date().getFullYear()} Smart Hotel & Suites. All Rights Reserved. This email is automatically generated by the hotel reservation engine.
-              </p>
-            </td>
-          </tr>
-
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-`;
+  return emailShell({
+    title: `New Contact Enquiry - ${contactData.subject || "General"}`,
+    badgeText: "New Guest Enquiry",
+    badgeBg: "#e0f2fe",
+    badgeColor: "#075985",
+    subtitle: `Message submitted via the Contact page by <strong>${escapeHtml(contactData.name)}</strong>.`,
+    bodyHtml,
+    footerEmail: targetEmail,
+  });
 }
 
 module.exports = {
   generateBookingEmailHtml,
+  generateCancellationEmailHtml,
+  generateContactEmailHtml,
 };

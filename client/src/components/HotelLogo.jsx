@@ -1,34 +1,40 @@
-import { FaHotel } from "react-icons/fa";
+import { FaCrown } from "react-icons/fa";
 
-const HotelLogo = ({ size = "md", light = false }) => {
-  const iconSize = size === "lg" ? 48 : size === "sm" ? 32 : 40;
-  const fontSize = size === "lg" ? "fs-2" : size === "sm" ? "fs-5" : "fs-4";
+const HotelLogo = ({ size = "md", darkText = false }) => {
+  const boxSize = size === "lg" ? 46 : size === "sm" ? 32 : 38;
+  const titleClass = size === "lg" ? "fs-4" : size === "sm" ? "fs-6" : "fs-5";
 
   return (
-    <div className="d-flex align-items-center gap-2 text-decoration-none">
+    <div className="d-inline-flex align-items-center gap-2 text-decoration-none">
       <div
-        className="d-flex align-items-center justify-content-center rounded-circle shadow-sm"
+        className="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
         style={{
-          width: `${iconSize}px`,
-          height: `${iconSize}px`,
-          background: "linear-gradient(135deg, #ffc107 0%, #ff8c00 100%)",
-          color: "#000",
-          boxShadow: "0 4px 12px rgba(255, 193, 7, 0.4)",
+          width: `${boxSize}px`,
+          height: `${boxSize}px`,
+          background: "linear-gradient(135deg, #e0be53 0%, #c9a227 100%)",
+          color: "#0b132b",
+          boxShadow: "0 4px 12px rgba(201, 162, 39, 0.35)",
         }}
       >
-        <FaHotel style={{ fontSize: `${iconSize * 0.55}px` }} />
+        <FaCrown style={{ fontSize: `${Math.round(boxSize * 0.48)}px` }} />
       </div>
-      <div className="d-flex flex-column leading-none">
-        <span className={`fw-bold text-warning ${fontSize} lh-1`}>
-          SMART<span className={light ? "text-dark" : "text-white"}>HOTEL</span>
+      <div className="d-flex flex-column lh-1">
+        <span
+          className={`font-serif-luxury fw-bold ${titleClass}`}
+          style={{ color: darkText ? "#0b132b" : "#ffffff" }}
+        >
+          Smart<span className="text-gold">Hotel</span>
         </span>
         <span
-          className={`small fw-bold text-uppercase tracking-wider ${
-            light ? "text-muted" : "text-light opacity-75"
-          }`}
-          style={{ fontSize: "0.65rem", letterSpacing: "1.5px" }}
+          className="text-uppercase fw-semibold"
+          style={{
+            fontSize: "0.62rem",
+            letterSpacing: "0.2em",
+            color: darkText ? "#64748b" : "#cbd5e1",
+            marginTop: "2px",
+          }}
         >
-          Luxury & Comfort
+          Grand Suites
         </span>
       </div>
     </div>

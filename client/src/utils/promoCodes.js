@@ -8,6 +8,12 @@ const DEFAULT_PROMO_CODES = [
     description: "10% off on your stay",
   },
   {
+    code: "VIP10",
+    type: "percent",
+    value: 10,
+    description: "10% off VIP Club member discount",
+  },
+  {
     code: "LUXURY20",
     type: "percent",
     value: 20,
@@ -31,7 +37,8 @@ export const getPromoCodes = () => {
   const saved = localStorage.getItem("hotelPromoCodes");
   if (saved) {
     try {
-      return JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     } catch {
       return DEFAULT_PROMO_CODES;
     }
@@ -40,45 +47,17 @@ export const getPromoCodes = () => {
   return DEFAULT_PROMO_CODES;
 };
 
-export const savePromoCodes = (codes) => {
-  localStorage.setItem("hotelPromoCodes", JSON.stringify(codes));
-};
-
-export const addPromoCode = (newCode) => {
-  const codes = getPromoCodes();
-  const exists = codes.some(
-    (c) => c.code.toUpperCase() === newCode.code.toUpperCase()
-  );
-  if (exists) {
-    return { success: false, message: "Promo code already exists!" };
-  }
-  const updated = [
-    { ...newCode, code: newCode.code.toUpperCase() },
-    ...codes,
-  ];
-  savePromoCodes(updated);
-  return { success: true, codes: updated };
-};
-
-export const deletePromoCode = (codeToDelete) => {
-  const codes = getPromoCodes();
-  const updated = codes.filter(
-    (c) => c.code.toUpperCase() !== codeToDelete.toUpperCase()
-  );
-  savePromoCodes(updated);
-  return updated;
-};
-
 export const validatePromoCode = (inputCode) => {
-  if (!inputCode) return { valid: false, message: "Please enter a promo code" };
+  if (!inputCode || !inputCode.trim()) {
+    return { valid: false, message: "Please enter a promo code." };
+  }
   const cleanCode = inputCode.trim().toUpperCase();
   const codes = getPromoCodes();
   const found = codes.find((c) => c.code.toUpperCase() === cleanCode);
 
   if (!found) {
-    return { valid: false, message: "Invalid or expired promo code" };
+    return { valid: false, message: "Invalid or expired promo code." };
   }
-
   return { valid: true, promo: found, message: `Applied! ${found.description}` };
 };
 

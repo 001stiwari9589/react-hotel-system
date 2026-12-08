@@ -1,103 +1,90 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaCalendarAlt, FaUserFriends, FaBed, FaSearch } from "react-icons/fa";
+import { FaCalendarAlt, FaSearch, FaUserFriends } from "react-icons/fa";
+import { useHotel } from "../context/HotelContext";
 
 const QuickBookingBar = () => {
   const navigate = useNavigate();
-  const today = new Date().toISOString().split("T")[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+  const { showToast } = useHotel();
 
-  const [checkIn, setCheckIn] = useState(today);
-  const [checkOut, setCheckOut] = useState(tomorrow);
-  const [category, setCategory] = useState("All");
-  const [guests, setGuests] = useState("2 Guests");
+  const [today] = useState(() => new Date().toISOString().split("T")[0]);
+  const [checkIn, setCheckIn] = useState(() => new Date().toISOString().split("T")[0]);
+  const [checkOut, setCheckOut] = useState(
+    () => new Date(Date.now() + 86400000).toISOString().split("T")[0]
+  );
+  const [guests, setGuests] = useState(2);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    const queryParams = new URLSearchParams();
-    if (category !== "All") queryParams.append("category", category);
-    if (checkIn) queryParams.append("checkIn", checkIn);
-    if (checkOut) queryParams.append("checkOut", checkOut);
-    if (guests) queryParams.append("guests", guests);
-
-    navigate(`/rooms?${queryParams.toString()}`);
+    if (!checkIn || !checkOut || new Date(checkOut) <= new Date(checkIn)) {
+      showToast("Check-out date must be after check-in date.", "warning");
+      return;
+    }
+    const params = new URLSearchParams({
+      checkIn,
+      checkOut,
+      guests: String(guests),
+    });
+    navigate(`/rooms?${params.toString()}`);
   };
 
   return (
-    <div className="container position-relative z-3" style={{ marginTop: "-50px" }}>
-      <div className="card border-0 shadow-lg rounded-4 p-4 glass-card bg-dark text-white border border-secondary border-opacity-25" style={{ background: "rgba(15, 23, 42, 0.95)" }}>
+    <div className="container position-relative" style={{ marginTop: "-56px", zIndex: 10 }}>
+      <div className="luxury-card p-4 bg-white">
         <form onSubmit={handleSearch} className="row g-3 align-items-end">
-          {/* Check-In Date */}
-          <div className="col-lg-3 col-md-6">
-            <label className="form-label text-warning fw-semibold mb-1 small d-flex align-items-center gap-2">
-              <FaCalendarAlt /> Check-In Date
+          <div className="col-md-3 col-sm-6">
+            <label htmlFor="qb-checkin" className="form-label small fw-semibold text-muted mb-1">
+              <FaCalendarAlt className="text-gold me-1" /> Check-In
             </label>
             <input
+              id="qb-checkin"
               type="date"
-              className="form-control text-white border border-secondary rounded-3 px-3 py-2"
-              style={{ backgroundColor: "rgba(30, 41, 59, 0.9)", color: "#fff" }}
-              value={checkIn}
               min={today}
+              className="form-control"
+              value={checkIn}
               onChange={(e) => setCheckIn(e.target.value)}
+              required
             />
           </div>
 
-          {/* Check-Out Date */}
-          <div className="col-lg-3 col-md-6">
-            <label className="form-label text-warning fw-semibold mb-1 small d-flex align-items-center gap-2">
-              <FaCalendarAlt /> Check-Out Date
+          <div className="col-md-3 col-sm-6">
+            <label htmlFor="qb-checkout" className="form-label small fw-semibold text-muted mb-1">
+              <FaCalendarAlt className="text-gold me-1" /> Check-Out
             </label>
             <input
+              id="qb-checkout"
               type="date"
-              className="form-control text-white border border-secondary rounded-3 px-3 py-2"
-              style={{ backgroundColor: "rgba(30, 41, 59, 0.9)", color: "#fff" }}
-              value={checkOut}
               min={checkIn || today}
+              className="form-control"
+              value={checkOut}
               onChange={(e) => setCheckOut(e.target.value)}
+              required
             />
           </div>
 
-          {/* Room Category */}
-          <div className="col-lg-3 col-md-6">
-            <label className="form-label text-warning fw-semibold mb-1 small d-flex align-items-center gap-2">
-              <FaBed /> Room Category
+          <div className="col-md-3 col-sm-6">
+            <label htmlFor="qb-guests" className="form-label small fw-semibold text-muted mb-1">
+              <FaUserFriends className="text-gold me-1" /> Guests
             </label>
             <select
-              className="form-select border border-secondary text-white rounded-3 px-3 py-2"
-              style={{ backgroundColor: "rgba(30, 41, 59, 0.9)" }}
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              id="qb-guests"
+              className="form-select"
+              value={guests}
+              onChange={(e) => setGuests(Number(e.target.value))}
             >
-              <option value="All" className="text-dark">All Categories</option>
-              <option value="AC Room" className="text-dark">AC Rooms</option>
-              <option value="Non AC Room" className="text-dark">Non AC Rooms</option>
-              <option value="Luxury Room" className="text-dark">Luxury Suites & Penthouses</option>
+              {[1, 2, 3, 4, 5].map((num) => (
+                <option key={num} value={num}>
+                  {num} {num === 1 ? "Guest" : "Guests"}
+                </option>
+              ))}
             </select>
           </div>
 
-          {/* Guests & Search Button */}
-          <div className="col-lg-3 col-md-6">
-            <label className="form-label text-warning fw-semibold mb-1 small d-flex align-items-center gap-2">
-              <FaUserFriends /> Guests
-            </label>
-            <div className="d-flex gap-2">
-              <select
-                className="form-select border border-secondary text-white rounded-3 px-3 py-2"
-                style={{ backgroundColor: "rgba(30, 41, 59, 0.9)" }}
-                value={guests}
-                onChange={(e) => setGuests(e.target.value)}
-              >
-                <option value="1 Guest" className="text-dark">1 Adult</option>
-                <option value="2 Guests" className="text-dark">2 Adults</option>
-                <option value="3+ Guests" className="text-dark">3+ Guests / Family</option>
-              </select>
-              <button
-                type="submit"
-                className="btn btn-warning fw-bold px-4 rounded-3 d-flex align-items-center justify-content-center gap-2 hover-scale flex-shrink-0"
-              >
-                <FaSearch /> Search
-              </button>
-            </div>
+          <div className="col-md-3 col-sm-6">
+            <button type="submit" className="btn btn-gold w-100 py-2 d-flex align-items-center justify-content-center gap-2">
+              <FaSearch />
+              <span>Search Suites</span>
+            </button>
           </div>
         </form>
       </div>

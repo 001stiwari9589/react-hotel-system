@@ -1,178 +1,136 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { FaBars, FaHeart, FaTimes, FaUserShield } from "react-icons/fa";
 import HotelLogo from "./HotelLogo";
-import { FaBookmark, FaUserShield, FaCalendarCheck, FaHeart, FaGlobe } from "react-icons/fa";
-import { CURRENCIES, getSelectedCurrency, setSelectedCurrency } from "../utils/currency";
+import { useHotel } from "../context/HotelContext";
+import { CURRENCIES } from "../utils/currency";
 
 const Navbar = () => {
-  const [bookingCount, setBookingCount] = useState(0);
-  const [wishlistCount, setWishlistCount] = useState(0);
-  const [currency, setCurrencyState] = useState(getSelectedCurrency());
-  const location = useLocation();
+  const { currency, changeCurrency, wishlist, isAdmin } = useHotel();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const checkState = () => {
-      const savedBookings = JSON.parse(localStorage.getItem("hotelBookings")) || [];
-      setBookingCount(savedBookings.length);
-
-      const savedWishlist = JSON.parse(localStorage.getItem("hotelWishlist")) || [];
-      setWishlistCount(savedWishlist.length);
-
-      setCurrencyState(getSelectedCurrency());
-    };
-
-    checkState();
-    window.addEventListener("storage", checkState);
-    window.addEventListener("wishlistChange", checkState);
-    window.addEventListener("currencyChange", checkState);
-    const interval = setInterval(checkState, 2000);
-
-    return () => {
-      window.removeEventListener("storage", checkState);
-      window.removeEventListener("wishlistChange", checkState);
-      window.removeEventListener("currencyChange", checkState);
-      clearInterval(interval);
-    };
-  }, []);
-
-  const handleCurrencyChange = (e) => {
-    const newCurr = e.target.value;
-    setSelectedCurrency(newCurr);
-    setCurrencyState(newCurr);
-  };
-
-  const isActive = (path) => location.pathname === path;
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <nav
-      className="navbar navbar-expand-lg sticky-top shadow-lg py-2.5"
-      style={{
-        background: "rgba(15, 23, 42, 0.95)",
-        backdropFilter: "blur(12px)",
-        WebkitBackdropFilter: "blur(12px)",
-        borderBottom: "2px solid rgba(255, 193, 7, 0.4)",
-        zIndex: 1030,
-        paddingTop: "0.65rem",
-        paddingBottom: "0.65rem",
-      }}
-    >
+    <nav className="navbar navbar-expand-lg navbar-dark fixed-top luxury-navbar py-2 no-print">
       <div className="container">
-        {/* Logo */}
-        <Link className="navbar-brand me-3 py-0" to="/">
-          <HotelLogo size="sm" />
+        <Link to="/" className="navbar-brand py-1" onClick={closeMenu}>
+          <HotelLogo size="md" />
         </Link>
 
-        {/* Mobile Toggle Button */}
-        <button
-          className="navbar-toggler border-0 text-white p-2 shadow-none"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-          aria-controls="navbarNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
-          style={{ background: "rgba(255, 255, 255, 0.1)" }}
-        >
-          <span className="navbar-toggler-icon" style={{ filter: "invert(1)" }}></span>
-        </button>
-
-        {/* Navbar Links */}
-        <div className="collapse navbar-collapse justify-content-end" id="navbarNav">
-          <ul className="navbar-nav gap-lg-3 gap-2 align-items-lg-center py-2 py-lg-0">
-            <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/") ? "active-link" : ""}`}
-                to="/"
+        <div className="d-flex align-items-center gap-2 d-lg-none">
+          <Link
+            to="/rooms?wishlist=1"
+            className="btn btn-sm position-relative text-white p-2"
+            aria-label="Wishlist"
+            onClick={closeMenu}
+          >
+            <FaHeart className={wishlist.length > 0 ? "text-gold" : "text-white-50"} />
+            {wishlist.length > 0 && (
+              <span
+                className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
+                style={{ fontSize: "0.65rem" }}
               >
+                {wishlist.length}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            className="btn btn-sm text-white border border-secondary border-opacity-50 p-2"
+            aria-label="Toggle navigation"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
+          </button>
+        </div>
+
+        <div className={`collapse navbar-collapse ${menuOpen ? "show" : ""}`}>
+          <ul className="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
+            <li className="nav-item">
+              <NavLink to="/" end className="nav-link" onClick={closeMenu}>
                 Home
-              </Link>
+              </NavLink>
             </li>
-
             <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/about") ? "active-link" : ""}`}
-                to="/about"
-              >
+              <NavLink to="/about" className="nav-link" onClick={closeMenu}>
                 About
-              </Link>
+              </NavLink>
             </li>
-
             <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/rooms") ? "active-link" : ""}`}
-                to="/rooms"
-              >
-                Rooms & Suites
-              </Link>
+              <NavLink to="/rooms" className="nav-link" onClick={closeMenu}>
+                Rooms &amp; Suites
+              </NavLink>
             </li>
-
             <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/rooms") && location.search.includes("wishlist") ? "active-link" : ""}`}
-                to="/rooms?filter=wishlist"
-              >
-                <FaHeart className="me-1 text-danger" /> Wishlist
-                {wishlistCount > 0 && (
-                  <span className="badge bg-danger rounded-pill ms-2 px-2 py-1">
-                    {wishlistCount}
-                  </span>
-                )}
-              </Link>
+              <NavLink to="/my-bookings" className="nav-link" onClick={closeMenu}>
+                My Bookings
+              </NavLink>
             </li>
-
             <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/booking") ? "active-link" : ""}`}
-                to="/booking"
-              >
-                <FaCalendarCheck className="me-1 text-warning" /> Book A Stay
-              </Link>
-            </li>
-
-            <li className="nav-item">
-              <Link
-                className={`custom-nav-link ${isActive("/my-bookings") ? "active-link" : ""}`}
-                to="/my-bookings"
-              >
-                <FaBookmark className="me-1 text-warning" /> My Bookings
-                {bookingCount > 0 && (
-                  <span className="badge bg-danger rounded-pill ms-2 pulse-badge px-2 py-1">
-                    {bookingCount}
-                  </span>
-                )}
-              </Link>
-            </li>
-
-            {/* Currency Selector */}
-            <li className="nav-item my-1 my-lg-0">
-              <div className="d-inline-flex align-items-center bg-dark bg-opacity-75 text-white rounded-pill px-2.5 py-1 border border-warning border-opacity-50">
-                <FaGlobe className="text-warning me-1.5 small" />
-                <select
-                  className="bg-transparent text-white border-0 fw-bold cursor-pointer"
-                  style={{ outline: "none", fontSize: "0.85rem" }}
-                  value={currency}
-                  onChange={handleCurrencyChange}
-                >
-                  {Object.keys(CURRENCIES).map((code) => (
-                    <option key={code} value={code} className="text-dark">
-                      {CURRENCIES[code].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </li>
-
-            {/* Admin Panel Button */}
-            <li className="nav-item my-1 my-lg-0">
-              <Link
-                className="btn btn-admin-glow px-3 py-1.5 rounded-pill d-inline-flex align-items-center gap-2 text-decoration-none"
-                to="/adminlogin"
-                style={{ fontSize: "0.85rem", whiteSpace: "nowrap" }}
-              >
-                <FaUserShield /> Admin Panel
-              </Link>
+              <NavLink to="/contact" className="nav-link" onClick={closeMenu}>
+                Contact
+              </NavLink>
             </li>
           </ul>
+
+          <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3 pb-3 pb-lg-0">
+            {/* Currency Dropdown */}
+            <select
+              aria-label="Select currency"
+              className="form-select form-select-sm bg-transparent text-white border-secondary border-opacity-50 w-auto"
+              value={currency}
+              onChange={(e) => changeCurrency(e.target.value)}
+              style={{ minWidth: "96px", cursor: "pointer" }}
+            >
+              {Object.keys(CURRENCIES).map((code) => (
+                <option key={code} value={code} className="text-dark bg-white">
+                  {CURRENCIES[code].label}
+                </option>
+              ))}
+            </select>
+
+            {/* Wishlist Icon (Desktop) */}
+            <Link
+              to="/rooms?wishlist=1"
+              className="d-none d-lg-inline-flex align-items-center justify-content-center position-relative text-white p-2 text-decoration-none"
+              title="Saved Wishlist"
+              aria-label="Wishlist"
+              onClick={closeMenu}
+            >
+              <FaHeart size={17} className={wishlist.length > 0 ? "text-gold" : "text-white-50"} />
+              {wishlist.length > 0 && (
+                <span
+                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
+                  style={{ fontSize: "0.65rem" }}
+                >
+                  {wishlist.length}
+                </span>
+              )}
+            </Link>
+
+            {/* Book Now Gold CTA */}
+            <Link
+              to="/booking"
+              className="btn btn-gold btn-sm px-3 py-2 text-center"
+              onClick={closeMenu}
+            >
+              Book Now
+            </Link>
+
+            {/* Discreet Admin Link */}
+            <Link
+              to={isAdmin ? "/admin" : "/admin-login"}
+              className="nav-link small text-white-50 d-inline-flex align-items-center gap-1 px-1"
+              title="Staff & Admin Portal"
+              onClick={closeMenu}
+            >
+              <FaUserShield size={13} />
+              <span>Admin</span>
+            </Link>
+          </div>
         </div>
       </div>
     </nav>

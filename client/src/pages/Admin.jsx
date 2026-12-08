@@ -1,511 +1,568 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import HotelLogo from "../components/HotelLogo";
-import AddRoomModal from "../components/AddRoomModal";
-import { FaBed, FaDollarSign, FaCalendarCheck, FaPlus, FaSearch, FaTrashAlt, FaSignOutAlt, FaTag, FaStar, FaCommentDots, FaCheck, FaTimes, FaEnvelope } from "react-icons/fa";
-import { formatCurrency, getSelectedCurrency } from "../utils/currency";
-import { getPromoCodes, addPromoCode, deletePromoCode } from "../utils/promoCodes";
-import { getReviews, deleteReview } from "../utils/reviews";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FaBed,
+  FaCalendarCheck,
+  FaDownload,
+  FaEdit,
+  FaEnvelope,
+  FaFileInvoice,
+  FaPlus,
+  FaSearch,
+  FaSignOutAlt,
+  FaTrash,
+} from "react-icons/fa";
+import { useHotel } from "../context/HotelContext";
+import { apiDelete, apiGet, apiPost, apiPut } from "../utils/api";
+
+const EMPTY_ROOM = {
+  name: "",
+  category: "AC Room",
+  price: 2500,
+  capacity: 2,
+  size: "350 sq ft",
+  image: "/img/hotel-01.jpg",
+  amenities: "King Bed, High-Speed Wi-Fi, Smart TV",
+  description: "",
+};
 
 const Admin = () => {
-  const [activeAdminTab, setActiveAdminTab] = useState("bookings"); // 'bookings' | 'promos' | 'reviews'
-  const [bookings, setBookings] = useState(() => {
-    return JSON.parse(localStorage.getItem("hotelBookings")) || [];
-  });
-  const [rooms, setRooms] = useState(() => {
-    return JSON.parse(localStorage.getItem("hotelRooms")) || [];
-  });
-  const [promoCodes, setPromoCodesState] = useState(() => getPromoCodes());
-  const [reviews, setReviewsState] = useState(() => getReviews());
-  const [currency, setCurrency] = useState(getSelectedCurrency());
-
-  // New Promo Code Form State
-  const [newPromo, setNewPromo] = useState({ code: "", type: "percent", value: 10, description: "" });
-  const [promoFormMsg, setPromoFormMsg] = useState("");
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [showAddRoomModal, setShowAddRoomModal] = useState(false);
+  const { rooms, refreshRooms, formatPrice, adminUser, logoutAdmin, showToast } = useHotel();
   const navigate = useNavigate();
 
+  const [tab, setTab] = useState("bookings");
+  const [bookings, setBookings] = useState([]);
+  const [loadingBookings, setLoadingBookings] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  const [roomForm, setRoomForm] = useState(EMPTY_ROOM);
+  const [editingRoomId, setEditingRoomId] = useState(null);
+  const [savingRoom, setSavingRoom] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
+
   useEffect(() => {
-    const isAdmin = JSON.parse(localStorage.getItem("adminLogin"));
-    if (!isAdmin) {
-      navigate("/adminlogin");
-    }
-
-    // Fetch records stored in records.json outside client folder
-    fetch("/api/records")
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.success && resData.data && resData.data.bookings && resData.data.bookings.length > 0) {
-          setBookings((prev) => {
-            const mergedMap = new Map();
-            [...resData.data.bookings, ...prev].forEach((b) => {
-              if (b.id && !mergedMap.has(b.id)) mergedMap.set(b.id, b);
-            });
-            return Array.from(mergedMap.values());
-          });
-        }
+    document.title = "Admin Dashboard | Smart Hotel & Suites";
+    let active = true;
+    apiGet("/api/bookings")
+      .then((data) => {
+        if (active) setBookings(data.bookings || []);
       })
-      .catch((err) => console.log("Backend offline, using localStorage fallback:", err));
+      .catch((err) => {
+        if (active) showToast(err.message || "Failed to load bookings.", "danger");
+      })
+      .finally(() => {
+        if (active) setLoadingBookings(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
 
-    const checkCurr = () => setCurrency(getSelectedCurrency());
-    window.addEventListener("currencyChange", checkCurr);
-    return () => window.removeEventListener("currencyChange", checkCurr);
-  }, [navigate]);
+  const stats = useMemo(() => {
+    const total = bookings.length;
+    const confirmed = bookings.filter((b) => b.status !== "Cancelled").length;
+    const cancelled = bookings.filter((b) => b.status === "Cancelled").length;
+    const revenue = bookings
+      .filter((b) => b.status !== "Cancelled")
+      .reduce((sum, b) => sum + (Number(b.totalBill) || 0), 0);
+    const occupancy =
+      rooms.length > 0 ? Math.min(100, Math.round((confirmed / Math.max(rooms.length, 1)) * 100)) : 0;
+    return { total, confirmed, cancelled, revenue, occupancy };
+  }, [bookings, rooms.length]);
 
-  const handleDelete = (index) => {
-    if (window.confirm("Are you sure you want to delete this booking record?")) {
-      const updatedBookings = bookings.filter((_, i) => i !== index);
-      setBookings(updatedBookings);
-      localStorage.setItem("hotelBookings", JSON.stringify(updatedBookings));
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((b) => {
+      if (statusFilter !== "All" && (b.status || "Confirmed") !== statusFilter) return false;
+      if (!search.trim()) return true;
+      const q = search.trim().toLowerCase();
+      return (
+        (b.id || "").toLowerCase().includes(q) ||
+        (b.name || "").toLowerCase().includes(q) ||
+        (b.email || "").toLowerCase().includes(q) ||
+        (b.roomType || "").toLowerCase().includes(q)
+      );
+    });
+  }, [bookings, search, statusFilter]);
+
+  const handleStatusChange = async (id, nextStatus) => {
+    try {
+      const res = await apiPut(`/api/bookings/${id}`, { status: nextStatus });
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: nextStatus } : b)));
+      showToast(`Booking ${id} updated to ${nextStatus}.`, "success");
+      if (nextStatus === "Cancelled" && res.emailSent) {
+        showToast("Cancellation emails dispatched.", "info");
+      }
+    } catch (err) {
+      if (err.status === 401) {
+        logoutAdmin();
+        navigate("/admin-login");
+      }
+      showToast(err.message || "Failed to update status.", "danger");
     }
   };
 
-  const handleStatusChange = (index, newStatus) => {
-    const updatedBookings = [...bookings];
-    updatedBookings[index].status = newStatus;
-    setBookings(updatedBookings);
-    localStorage.setItem("hotelBookings", JSON.stringify(updatedBookings));
+  const handleExportCsv = () => {
+    const headers = ["Booking ID", "Guest Name", "Email", "Phone", "Room", "Check-In", "Check-Out", "Nights", "Guests", "Total (INR)", "Status"];
+    const rows = filteredBookings.map((b) => [
+      b.id,
+      b.name,
+      b.email,
+      b.phone,
+      b.roomType,
+      b.checkIn,
+      b.checkOut,
+      b.numberOfNights || 1,
+      b.guests || 1,
+      b.totalBill || 0,
+      b.status || "Confirmed",
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `hotel-bookings-${new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleAddRoom = (newRoom) => {
-    const updatedRooms = [newRoom, ...rooms];
-    setRooms(updatedRooms);
-    localStorage.setItem("hotelRooms", JSON.stringify(updatedRooms));
-  };
-
-  const handleCreatePromo = (e) => {
+  const handleSaveRoom = async (e) => {
     e.preventDefault();
-    if (!newPromo.code.trim()) return;
-    const res = addPromoCode(newPromo);
-    if (res.success) {
-      setPromoCodesState(res.codes);
-      setNewPromo({ code: "", type: "percent", value: 10, description: "" });
-      setPromoFormMsg("Promo code created successfully!");
-      setTimeout(() => setPromoFormMsg(""), 3000);
-    } else {
-      setPromoFormMsg(res.message);
+    setSavingRoom(true);
+    try {
+      const payload = {
+        ...roomForm,
+        price: Number(roomForm.price),
+        capacity: Number(roomForm.capacity),
+        amenities:
+          typeof roomForm.amenities === "string"
+            ? roomForm.amenities
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : roomForm.amenities,
+      };
+
+      if (editingRoomId) {
+        await apiPut(`/api/rooms/${editingRoomId}`, payload);
+        showToast("Room updated successfully.", "success");
+      } else {
+        await apiPost("/api/rooms", payload);
+        showToast("New room added successfully.", "success");
+      }
+      setRoomForm(EMPTY_ROOM);
+      setEditingRoomId(null);
+      await refreshRooms();
+    } catch (err) {
+      showToast(err.message || "Failed to save room.", "danger");
+    } finally {
+      setSavingRoom(false);
     }
   };
 
-  const handleDeletePromo = (code) => {
-    if (window.confirm(`Delete promo code ${code}?`)) {
-      const updated = deletePromoCode(code);
-      setPromoCodesState(updated);
+  const handleEditRoom = (room) => {
+    setEditingRoomId(room.id);
+    setRoomForm({
+      name: room.name,
+      category: room.category,
+      price: room.price,
+      capacity: room.capacity || 2,
+      size: room.size || "350 sq ft",
+      image: room.image || "/img/hotel-01.jpg",
+      amenities: Array.isArray(room.amenities) ? room.amenities.join(", ") : "",
+      description: room.description || "",
+    });
+    setTab("rooms");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDeleteRoom = async (roomId) => {
+    if (!window.confirm("Delete this room?")) return;
+    try {
+      await apiDelete(`/api/rooms/${roomId}`);
+      showToast("Room deleted.", "info");
+      await refreshRooms();
+    } catch (err) {
+      showToast(err.message || "Failed to delete room.", "danger");
     }
   };
 
-  const handleDeleteReview = (id) => {
-    if (window.confirm("Delete this guest review?")) {
-      const updated = deleteReview(id);
-      setReviewsState(updated);
+  const handleTestEmail = async () => {
+    setTestingEmail(true);
+    try {
+      const res = await apiPost("/api/test-email", {});
+      if (res.emailSent) {
+        showToast(`Test email sent to ${res.adminEmail}!`, "success");
+      } else {
+        showToast(res.email?.error || "Email failed — check .env EMAIL_USER & EMAIL_PASS.", "warning");
+      }
+    } catch (err) {
+      showToast(err.message || "Test email request failed.", "danger");
+    } finally {
+      setTestingEmail(false);
     }
   };
-
-  const handleLogout = () => {
-    localStorage.removeItem("adminLogin");
-    navigate("/adminlogin");
-  };
-
-  // Calculations for Admin Analytics
-  const totalRevenue = bookings.reduce((sum, b) => sum + (Number(b.totalBill) || 0), 0);
-  const activeBookingsCount = bookings.filter((b) => b.status !== "Cancelled").length;
-
-  const filteredBookings = bookings.filter((b) => {
-    const matchesSearch =
-      b.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      b.phone?.includes(searchTerm) ||
-      b.roomType?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === "All" || (b.status || "Confirmed") === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
 
   return (
-    <div className="container py-5">
-      {/* Top Header */}
-      <div className="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
-        <div>
-          <HotelLogo size="lg" light={true} />
+    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
+      <div className="container py-4">
+        {/* Header */}
+        <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+          <div>
+            <span className="section-eyebrow">Management Console</span>
+            <h1 className="display-6 fw-bold text-dark mb-0">
+              Admin Dashboard <span className="fs-6 fw-normal text-muted">({adminUser || "admin"})</span>
+            </h1>
+          </div>
+
+          <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleTestEmail}
+              disabled={testingEmail}
+              className="btn btn-outline-navy btn-sm d-inline-flex align-items-center gap-2"
+            >
+              <FaEnvelope />
+              <span>{testingEmail ? "Testing..." : "Test SMTP Email"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                logoutAdmin();
+                navigate("/admin-login");
+              }}
+              className="btn btn-outline-danger btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
+            >
+              <FaSignOutAlt /> Logout
+            </button>
+          </div>
         </div>
 
-        <div className="d-flex gap-2">
-          <a
-            href="/api/latest-email"
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-outline-warning d-flex align-items-center gap-2 shadow-sm"
-            title="View the latest booking notification email dispatched to 001stiwari9589@gmail.com"
-          >
-            <FaEnvelope /> View Email Alert
-          </a>
+        {/* Stats Cards */}
+        <div className="row g-3 mb-4">
+          <div className="col-6 col-lg-3">
+            <div className="luxury-card p-3 p-md-4">
+              <div className="small text-muted mb-1">Total Bookings</div>
+              <div className="fs-3 fw-bold text-dark">{stats.total}</div>
+            </div>
+          </div>
+          <div className="col-6 col-lg-3">
+            <div className="luxury-card p-3 p-md-4">
+              <div className="small text-muted mb-1">Active Revenue</div>
+              <div className="fs-3 fw-bold text-gold">{formatPrice(stats.revenue)}</div>
+            </div>
+          </div>
+          <div className="col-6 col-lg-3">
+            <div className="luxury-card p-3 p-md-4">
+              <div className="small text-muted mb-1">Confirmed / Cancelled</div>
+              <div className="fs-3 fw-bold text-dark">
+                <span className="text-success">{stats.confirmed}</span> /{" "}
+                <span className="text-danger">{stats.cancelled}</span>
+              </div>
+            </div>
+          </div>
+          <div className="col-6 col-lg-3">
+            <div className="luxury-card p-3 p-md-4">
+              <div className="small text-muted mb-1">Suites &amp; Occupancy</div>
+              <div className="fs-3 fw-bold text-dark">
+                {rooms.length} <span className="fs-6 fw-normal text-muted">({stats.occupancy}%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="d-flex gap-2 mb-4">
           <button
-            className="btn btn-success d-flex align-items-center gap-2 shadow-sm"
-            onClick={() => setShowAddRoomModal(true)}
+            type="button"
+            onClick={() => setTab("bookings")}
+            className={`btn btn-sm d-inline-flex align-items-center gap-2 ${
+              tab === "bookings" ? "btn-gold" : "btn-outline-navy"
+            }`}
           >
-            <FaPlus /> Add New Room
+            <FaCalendarCheck /> Bookings ({bookings.length})
           </button>
-          <button className="btn btn-outline-danger d-flex align-items-center gap-2 shadow-sm" onClick={handleLogout}>
-            <FaSignOutAlt /> Logout
+          <button
+            type="button"
+            onClick={() => setTab("rooms")}
+            className={`btn btn-sm d-inline-flex align-items-center gap-2 ${
+              tab === "rooms" ? "btn-gold" : "btn-outline-navy"
+            }`}
+          >
+            <FaBed /> Rooms &amp; Suites ({rooms.length})
           </button>
         </div>
-      </div>
 
-      {/* Metric Cards Row */}
-      <div className="row g-4 mb-4">
-        <div className="col-md-4">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-primary text-white">
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <span className="text-uppercase small fw-bold text-light">Total Revenue</span>
-                <h2 className="fw-bold mb-0 mt-2">{formatCurrency(totalRevenue, currency)}</h2>
-              </div>
-              <FaDollarSign className="display-4 opacity-50" />
-            </div>
-          </div>
-        </div>
+        {/* Bookings Tab */}
+        {tab === "bookings" && (
+          <div className="luxury-card p-4">
+            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+              <div className="d-flex flex-wrap gap-2 flex-grow-1">
+                <div className="input-group input-group-sm" style={{ maxWidth: "280px" }}>
+                  <span className="input-group-text bg-white">
+                    <FaSearch className="text-muted" />
+                  </span>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Search guest, ID, room..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
 
-        <div className="col-md-4">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-success text-white">
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <span className="text-uppercase small fw-bold text-light">Active Reservations</span>
-                <h2 className="fw-bold mb-0 mt-2">{activeBookingsCount}</h2>
-              </div>
-              <FaCalendarCheck className="display-4 opacity-50" />
-            </div>
-          </div>
-        </div>
-
-        <div className="col-md-4">
-          <div className="card border-0 shadow-sm rounded-4 p-4 bg-dark text-white">
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <span className="text-uppercase small fw-bold text-light">Total Registered Rooms</span>
-                <h2 className="fw-bold mb-0 mt-2">{rooms.length || 6}</h2>
-              </div>
-              <FaBed className="display-4 opacity-50" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="d-flex gap-2 mb-4">
-        <button
-          className={`btn px-4 py-2 rounded-pill fw-bold ${
-            activeAdminTab === "bookings" ? "btn-primary" : "btn-light text-dark border"
-          }`}
-          onClick={() => setActiveAdminTab("bookings")}
-        >
-          <FaCalendarCheck className="me-2" /> Reservations ({bookings.length})
-        </button>
-
-        <button
-          className={`btn px-4 py-2 rounded-pill fw-bold ${
-            activeAdminTab === "promos" ? "btn-primary" : "btn-light text-dark border"
-          }`}
-          onClick={() => setActiveAdminTab("promos")}
-        >
-          <FaTag className="me-2" /> Promo Codes ({promoCodes.length})
-        </button>
-
-        <button
-          className={`btn px-4 py-2 rounded-pill fw-bold ${
-            activeAdminTab === "reviews" ? "btn-primary" : "btn-light text-dark border"
-          }`}
-          onClick={() => setActiveAdminTab("reviews")}
-        >
-          <FaCommentDots className="me-2" /> Customer Reviews ({reviews.length})
-        </button>
-      </div>
-
-      {/* Bookings Section */}
-      {activeAdminTab === "bookings" && (
-        <div className="card border-0 shadow-sm rounded-4 p-4">
-          <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-            <h4 className="fw-bold mb-0">Booking Reservations Management</h4>
-
-            <div className="d-flex gap-2">
-              {/* Search input */}
-              <div className="input-group" style={{ maxWidth: "250px" }}>
-                <span className="input-group-text bg-light">
-                  <FaSearch className="text-muted" />
-                </span>
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Search guest or room..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+                <select
+                  className="form-select form-select-sm w-auto"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  <option value="All">All Statuses</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Checked-In">Checked-In</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
               </div>
 
-              {/* Status Filter */}
-              <select
-                className="form-select"
-                style={{ maxWidth: "180px" }}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="btn btn-outline-navy btn-sm d-inline-flex align-items-center gap-2 align-self-start"
               >
-                <option value="All">All Statuses</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Checked-In">Checked-In</option>
-                <option value="Completed">Completed</option>
-                <option value="Cancelled">Cancelled</option>
-              </select>
-            </div>
-          </div>
-
-          {filteredBookings.length === 0 ? (
-            <div className="text-center py-5">
-              <h5 className="text-muted">No reservations matching current criteria.</h5>
-            </div>
-          ) : (
-            <div className="table-responsive">
-              <table className="table table-hover align-middle">
-                <thead className="table-dark">
-                  <tr>
-                    <th>Guest Name</th>
-                    <th>Contact Info</th>
-                    <th>Room Type</th>
-                    <th>Dates (In / Out)</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th className="text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredBookings.map((booking, index) => (
-                    <tr key={index}>
-                      <td className="fw-bold">{booking.name}</td>
-                      <td>
-                        <div>{booking.phone}</div>
-                        <small className="text-muted">{booking.email}</small>
-                      </td>
-                      <td>
-                        <span className="badge bg-light text-dark border">{booking.roomType}</span>
-                        {booking.promoCode && (
-                          <small className="d-block text-success fw-bold">Code: {booking.promoCode}</small>
-                        )}
-                      </td>
-                      <td>
-                        <small className="d-block">
-                          <strong>In:</strong> {booking.checkIn}
-                        </small>
-                        <small className="d-block">
-                          <strong>Out:</strong> {booking.checkOut}
-                        </small>
-                      </td>
-                      <td className="fw-bold text-success">{formatCurrency(booking.totalBill, currency)}</td>
-                      <td>
-                        <select
-                          className={`form-select form-select-sm fw-bold ${
-                            (booking.status || "Confirmed") === "Confirmed"
-                              ? "text-success border-success"
-                              : (booking.status || "Confirmed") === "Cancelled"
-                              ? "text-danger border-danger"
-                              : "text-primary border-primary"
-                          }`}
-                          value={booking.status || "Confirmed"}
-                          onChange={(e) => handleStatusChange(index, e.target.value)}
-                        >
-                          <option value="Confirmed">Confirmed</option>
-                          <option value="Checked-In">Checked-In</option>
-                          <option value="Completed">Completed</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </select>
-                      </td>
-                      <td className="text-center">
-                        <button
-                          className="btn btn-outline-danger btn-sm"
-                          title="Delete record"
-                          onClick={() => handleDelete(index)}
-                        >
-                          <FaTrashAlt />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Promo Codes Manager Section */}
-      {activeAdminTab === "promos" && (
-        <div className="card border-0 shadow-sm rounded-4 p-4">
-          <h4 className="fw-bold mb-4">Promotional Discount Coupons Manager</h4>
-
-          <div className="row g-4">
-            <div className="col-md-5">
-              <div className="card p-3 border-0 bg-light rounded-3">
-                <h6 className="fw-bold mb-3 text-primary">Create New Promo Code</h6>
-                {promoFormMsg && (
-                  <div className="alert alert-info py-2 small">{promoFormMsg}</div>
-                )}
-                <form onSubmit={handleCreatePromo}>
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold">Coupon Code</label>
-                    <input
-                      type="text"
-                      className="form-control text-uppercase"
-                      placeholder="e.g. SUMMER30"
-                      value={newPromo.code}
-                      onChange={(e) => setNewPromo({ ...newPromo, code: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <div className="row g-2 mb-3">
-                    <div className="col-6">
-                      <label className="form-label small fw-bold">Discount Type</label>
-                      <select
-                        className="form-select"
-                        value={newPromo.type}
-                        onChange={(e) => setNewPromo({ ...newPromo, type: e.target.value })}
-                      >
-                        <option value="percent">Percentage (%)</option>
-                        <option value="fixed">Fixed Amount (₹)</option>
-                      </select>
-                    </div>
-
-                    <div className="col-6">
-                      <label className="form-label small fw-bold">Discount Value</label>
-                      <input
-                        type="number"
-                        min="1"
-                        className="form-control"
-                        value={newPromo.value}
-                        onChange={(e) => setNewPromo({ ...newPromo, value: Number(e.target.value) })}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold">Description</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      placeholder="e.g. 30% off summer special"
-                      value={newPromo.description}
-                      onChange={(e) => setNewPromo({ ...newPromo, description: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <button type="submit" className="btn btn-success w-100 fw-bold">
-                    <FaPlus className="me-1" /> Add Promo Code
-                  </button>
-                </form>
-              </div>
+                <FaDownload /> Export CSV
+              </button>
             </div>
 
-            <div className="col-md-7">
+            {loadingBookings ? (
+              <div className="text-center py-5 text-muted small">Loading bookings...</div>
+            ) : filteredBookings.length === 0 ? (
+              <div className="text-center py-5 text-muted small">No bookings match your filters.</div>
+            ) : (
               <div className="table-responsive">
-                <table className="table table-hover align-middle">
-                  <thead className="table-dark">
+                <table className="table table-hover align-middle small mb-0">
+                  <thead className="table-light">
                     <tr>
-                      <th>Code</th>
-                      <th>Type & Value</th>
-                      <th>Description</th>
-                      <th className="text-center">Action</th>
+                      <th>ID</th>
+                      <th>Guest</th>
+                      <th>Room</th>
+                      <th>Dates</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th className="text-end">Bill</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {promoCodes.map((p) => (
-                      <tr key={p.code}>
+                    {filteredBookings.map((b) => (
+                      <tr key={b.id}>
+                        <td className="fw-bold">{b.id}</td>
                         <td>
-                          <span className="badge bg-primary fs-6 font-monospace">{p.code}</span>
+                          <div className="fw-semibold">{b.name}</div>
+                          <div className="text-muted" style={{ fontSize: "0.75rem" }}>
+                            {b.email} • {b.phone}
+                          </div>
                         </td>
+                        <td>{b.roomType}</td>
                         <td>
-                          <strong className="text-success">
-                            {p.type === "percent" ? `${p.value}% OFF` : `${formatCurrency(p.value, currency)} OFF`}
-                          </strong>
+                          {b.checkIn} → {b.checkOut}
                         </td>
-                        <td className="small text-muted">{p.description}</td>
-                        <td className="text-center">
-                          <button
-                            className="btn btn-outline-danger btn-sm"
-                            onClick={() => handleDeletePromo(p.code)}
-                            title="Delete Coupon"
+                        <td className="fw-bold">{formatPrice(b.totalBill)}</td>
+                        <td>
+                          <select
+                            className="form-select form-select-sm"
+                            style={{ minWidth: "130px" }}
+                            value={b.status || "Confirmed"}
+                            onChange={(e) => handleStatusChange(b.id, e.target.value)}
                           >
-                            <FaTrashAlt />
-                          </button>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Checked-In">Checked-In</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                        <td className="text-end">
+                          <Link
+                            to="/bill"
+                            state={b}
+                            className="btn btn-sm btn-outline-secondary rounded-pill"
+                            title="View Invoice"
+                          >
+                            <FaFileInvoice />
+                          </Link>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Rooms Tab */}
+        {tab === "rooms" && (
+          <div className="row g-4">
+            <div className="col-lg-5">
+              <div className="luxury-card p-4">
+                <h5 className="font-serif-luxury fw-bold mb-3">
+                  {editingRoomId ? "Edit Room / Suite" : "Add New Room / Suite"}
+                </h5>
+                <form onSubmit={handleSaveRoom} className="d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label small fw-semibold">Room Name</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control form-control-sm"
+                      value={roomForm.name}
+                      onChange={(e) => setRoomForm({ ...roomForm, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="row g-2">
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Category</label>
+                      <input
+                        type="text"
+                        required
+                        className="form-control form-control-sm"
+                        value={roomForm.category}
+                        onChange={(e) => setRoomForm({ ...roomForm, category: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Price / Night (INR)</label>
+                      <input
+                        type="number"
+                        required
+                        min={500}
+                        className="form-control form-control-sm"
+                        value={roomForm.price}
+                        onChange={(e) => setRoomForm({ ...roomForm, price: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="row g-2">
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Max Guests</label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        max={10}
+                        className="form-control form-control-sm"
+                        value={roomForm.capacity}
+                        onChange={(e) => setRoomForm({ ...roomForm, capacity: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-6">
+                      <label className="form-label small fw-semibold">Size</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        value={roomForm.size}
+                        onChange={(e) => setRoomForm({ ...roomForm, size: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label small fw-semibold">Image URL</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="/img/hotel-01.jpg or https://..."
+                      value={roomForm.image}
+                      onChange={(e) => setRoomForm({ ...roomForm, image: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label small fw-semibold">Amenities (comma-separated)</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      value={roomForm.amenities}
+                      onChange={(e) => setRoomForm({ ...roomForm, amenities: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label small fw-semibold">Description</label>
+                    <textarea
+                      rows="2"
+                      className="form-control form-control-sm"
+                      value={roomForm.description}
+                      onChange={(e) => setRoomForm({ ...roomForm, description: e.target.value })}
+                    />
+                  </div>
+                  <div className="d-flex gap-2">
+                    <button type="submit" disabled={savingRoom} className="btn btn-gold btn-sm flex-fill">
+                      <FaPlus className="me-1" />
+                      {savingRoom ? "Saving..." : editingRoomId ? "Update Room" : "Add Room"}
+                    </button>
+                    {editingRoomId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                        onClick={() => {
+                          setEditingRoomId(null);
+                          setRoomForm(EMPTY_ROOM);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div className="col-lg-7">
+              <div className="luxury-card p-4">
+                <h5 className="font-serif-luxury fw-bold mb-3">Existing Rooms</h5>
+                <div className="d-flex flex-column gap-3">
+                  {rooms.map((room) => (
+                    <div
+                      key={room.id}
+                      className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-3 rounded-3 border bg-white"
+                    >
+                      <div className="d-flex align-items-center gap-3">
+                        <img
+                          src={room.image || "/img/hotel-01.jpg"}
+                          alt={room.name}
+                          className="rounded-3 flex-shrink-0"
+                          style={{ width: "72px", height: "56px", objectFit: "cover" }}
+                        />
+                        <div>
+                          <div className="fw-bold text-dark">{room.name}</div>
+                          <div className="small text-muted">
+                            {room.category} • {formatPrice(room.price)}/night • Max {room.capacity || 2}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="d-flex gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-navy"
+                          onClick={() => handleEditRoom(room)}
+                        >
+                          <FaEdit />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger rounded-pill"
+                          onClick={() => handleDeleteRoom(room.id)}
+                        >
+                          <FaTrash />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Guest Reviews Moderation Section */}
-      {activeAdminTab === "reviews" && (
-        <div className="card border-0 shadow-sm rounded-4 p-4">
-          <h4 className="fw-bold mb-4">Guest Feedback & Reviews Moderation</h4>
-
-          <div className="table-responsive">
-            <table className="table table-hover align-middle">
-              <thead className="table-dark">
-                <tr>
-                  <th>Guest Name</th>
-                  <th>Room Category</th>
-                  <th>Rating</th>
-                  <th>Comment</th>
-                  <th>Date</th>
-                  <th className="text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reviews.map((r) => (
-                  <tr key={r.id}>
-                    <td className="fw-bold">{r.name}</td>
-                    <td>
-                      <span className="badge bg-light text-dark border">{r.roomType}</span>
-                    </td>
-                    <td>
-                      <div className="text-warning small">
-                        {[...Array(5)].map((_, i) => (
-                          <FaStar key={i} className={i < r.rating ? "text-warning" : "text-muted opacity-25"} />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="small text-secondary" style={{ maxWidth: "300px" }}>
-                      "{r.comment}"
-                    </td>
-                    <td className="small text-muted">{r.date}</td>
-                    <td className="text-center">
-                      <button
-                        className="btn btn-outline-danger btn-sm"
-                        onClick={() => handleDeleteReview(r.id)}
-                        title="Delete Review"
-                      >
-                        <FaTrashAlt />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Add Room Modal */}
-      {showAddRoomModal && (
-        <AddRoomModal
-          onClose={() => setShowAddRoomModal(false)}
-          onAddRoom={handleAddRoom}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 };
