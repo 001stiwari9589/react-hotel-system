@@ -1,139 +1,113 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { FaBars, FaHeart, FaTimes, FaUserShield } from "react-icons/fa";
-import HotelLogo from "./HotelLogo";
-import { useHotel } from "../context/HotelContext";
-import { CURRENCIES } from "../utils/currency";
+import { FaBars, FaCrown, FaPhoneAlt, FaTimes } from "react-icons/fa";
+
+const NAV_LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/rooms", label: "Rooms" },
+  { to: "/booking", label: "Book Room" },
+  { to: "/my-booking", label: "My Booking" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
+];
 
 const Navbar = () => {
-  const { currency, changeCurrency, wishlist, isAdmin } = useHotel();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
-  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 16);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark fixed-top luxury-navbar py-2 no-print">
-      <div className="container">
-        <Link to="/" className="navbar-brand py-1" onClick={closeMenu}>
-          <HotelLogo size="md" />
-        </Link>
-
-        <div className="d-flex align-items-center gap-2 d-lg-none">
-          <Link
-            to="/rooms?wishlist=1"
-            className="btn btn-sm position-relative text-white p-2"
-            aria-label="Wishlist"
-            onClick={closeMenu}
-          >
-            <FaHeart className={wishlist.length > 0 ? "text-gold" : "text-white-50"} />
-            {wishlist.length > 0 && (
-              <span
-                className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
-                style={{ fontSize: "0.65rem" }}
-              >
-                {wishlist.length}
-              </span>
-            )}
+    <header
+      className={`sticky top-0 z-50 bg-white text-[#0b132b] border-b border-slate-200 transition-shadow duration-200 no-print ${
+        scrolled ? "shadow-md" : "shadow-sm"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <Link to="/" onClick={() => setOpen(false)} className="flex items-center gap-2.5 text-[#0b132b]">
+            <span className="w-9 h-9 rounded-full bg-[#0b132b] text-[#eab308] flex items-center justify-center shadow-sm">
+              <FaCrown />
+            </span>
+            <span className="font-serif-luxury text-xl font-bold tracking-wide">
+              Smart<span className="text-[#c9a227]">Hotel</span>
+            </span>
           </Link>
+
+          <nav className="hidden md:flex items-center gap-6">
+            {NAV_LINKS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/"}
+                className={({ isActive }) =>
+                  `text-sm font-semibold transition-colors ${
+                    isActive ? "text-[#b48a10]" : "text-slate-700 hover:text-[#0b132b]"
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="hidden md:flex items-center gap-3">
+            <a
+              href="tel:9589018011"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0b132b] border border-slate-300 px-3.5 py-2 rounded-full hover:border-[#0b132b] transition-colors"
+            >
+              <FaPhoneAlt className="text-[#c9a227]" /> +91 95890 18011
+            </a>
+            <Link
+              to="/booking"
+              className="bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] text-sm font-bold px-4 py-2 rounded-full transition-colors shadow-sm"
+            >
+              Book Room
+            </Link>
+          </div>
 
           <button
             type="button"
-            className="btn btn-sm text-white border border-secondary border-opacity-50 p-2"
-            aria-label="Toggle navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="Toggle menu"
+            onClick={() => setOpen((v) => !v)}
+            className="md:hidden text-[#0b132b] p-2 rounded-lg border border-slate-300"
           >
-            {menuOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
+            {open ? <FaTimes size={18} /> : <FaBars size={18} />}
           </button>
         </div>
-
-        <div className={`collapse navbar-collapse ${menuOpen ? "show" : ""}`}>
-          <ul className="navbar-nav mx-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
-            <li className="nav-item">
-              <NavLink to="/" end className="nav-link" onClick={closeMenu}>
-                Home
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/about" className="nav-link" onClick={closeMenu}>
-                About
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/rooms" className="nav-link" onClick={closeMenu}>
-                Rooms &amp; Suites
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/my-bookings" className="nav-link" onClick={closeMenu}>
-                My Bookings
-              </NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink to="/contact" className="nav-link" onClick={closeMenu}>
-                Contact
-              </NavLink>
-            </li>
-          </ul>
-
-          <div className="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 gap-lg-3 pb-3 pb-lg-0">
-            {/* Currency Dropdown */}
-            <select
-              aria-label="Select currency"
-              className="form-select form-select-sm bg-transparent text-white border-secondary border-opacity-50 w-auto"
-              value={currency}
-              onChange={(e) => changeCurrency(e.target.value)}
-              style={{ minWidth: "96px", cursor: "pointer" }}
-            >
-              {Object.keys(CURRENCIES).map((code) => (
-                <option key={code} value={code} className="text-dark bg-white">
-                  {CURRENCIES[code].label}
-                </option>
-              ))}
-            </select>
-
-            {/* Wishlist Icon (Desktop) */}
-            <Link
-              to="/rooms?wishlist=1"
-              className="d-none d-lg-inline-flex align-items-center justify-content-center position-relative text-white p-2 text-decoration-none"
-              title="Saved Wishlist"
-              aria-label="Wishlist"
-              onClick={closeMenu}
-            >
-              <FaHeart size={17} className={wishlist.length > 0 ? "text-gold" : "text-white-50"} />
-              {wishlist.length > 0 && (
-                <span
-                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark"
-                  style={{ fontSize: "0.65rem" }}
-                >
-                  {wishlist.length}
-                </span>
-              )}
-            </Link>
-
-            {/* Book Now Gold CTA */}
-            <Link
-              to="/booking"
-              className="btn btn-gold btn-sm px-3 py-2 text-center"
-              onClick={closeMenu}
-            >
-              Book Now
-            </Link>
-
-            {/* Discreet Admin Link */}
-            <Link
-              to={isAdmin ? "/admin" : "/admin-login"}
-              className="nav-link small text-white-50 d-inline-flex align-items-center gap-1 px-1"
-              title="Staff & Admin Portal"
-              onClick={closeMenu}
-            >
-              <FaUserShield size={13} />
-              <span>Admin</span>
-            </Link>
-          </div>
-        </div>
       </div>
-    </nav>
+
+      {open && (
+        <div className="md:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-2 shadow-lg">
+          {NAV_LINKS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              onClick={() => setOpen(false)}
+              className={({ isActive }) =>
+                `block px-3 py-2 rounded-lg text-sm font-semibold ${
+                  isActive ? "bg-amber-50 text-[#b48a10]" : "text-slate-700"
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <a
+            href="tel:9589018011"
+            className="block text-center text-sm font-bold text-[#0b132b] border border-slate-300 py-2 rounded-lg mt-2"
+          >
+            Call: +91 95890 18011
+          </a>
+        </div>
+      )}
+    </header>
   );
 };
 

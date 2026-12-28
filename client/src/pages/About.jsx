@@ -1,105 +1,38 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { FaAward, FaClock, FaConciergeBell, FaShieldAlt } from "react-icons/fa";
-
-const VALUES = [
-  {
-    icon: FaAward,
-    title: "Five-Star Craftsmanship",
-    desc: "Bespoke interiors, Egyptian cotton linens, and curated Indian hospitality.",
-  },
-  {
-    icon: FaClock,
-    title: "24/7 Smart Concierge",
-    desc: "Instant digital booking, keyless suite access, and round-the-clock care.",
-  },
-  {
-    icon: FaShieldAlt,
-    title: "Trusted Privacy & Safety",
-    desc: "Verified security, sanitized suites, and transparent zero-hidden-fee billing.",
-  },
-  {
-    icon: FaConciergeBell,
-    title: "Tailored Experiences",
-    desc: "From airport chauffeur pickups to private dining, every detail is personalized.",
-  },
-];
 
 const About = () => {
   useEffect(() => {
-    document.title = "About Us | Smart Hotel & Suites";
+    document.title = "About Us | Smart Hotel Management System";
   }, []);
 
   return (
-    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
-      <div className="container py-4">
-        <div className="row g-5 align-items-center mb-5">
-          <div className="col-lg-6">
-            <span className="section-eyebrow">Our Heritage</span>
-            <h1 className="display-5 fw-bold text-dark mb-3">
-              A Sanctuary of Warmth, Elegance &amp; Smart Luxury
-            </h1>
-            <p className="text-muted lh-lg mb-3">
-              At Smart Hotel &amp; Suites, we blend timeless Indian hospitality with modern smart-room convenience—offering effortless online reservations, instant email confirmations, and personalized suite experiences.
-            </p>
-            <p className="text-muted lh-lg mb-4">
-              Whether you are visiting for an executive summit, a family celebration, or a serene weekend escape, our dedicated team ensures every moment feels effortless.
-            </p>
-            <div className="d-flex flex-wrap gap-3">
-              <Link to="/rooms" className="btn btn-navy">
-                Explore Our Suites
-              </Link>
-              <Link to="/contact" className="btn btn-outline-navy">
-                Contact Concierge
-              </Link>
-            </div>
-          </div>
-
-          <div className="col-lg-6">
-            <div className="row g-3">
-              <div className="col-6">
-                <img
-                  src="/img/hotel-01.jpg"
-                  alt="Smart Hotel Exterior"
-                  className="img-fluid rounded-4 shadow-sm w-100"
-                  style={{ height: "250px", objectFit: "cover" }}
-                />
-              </div>
-              <div className="col-6 mt-4">
-                <img
-                  src="/img/hotel-02.jpg"
-                  alt="Luxury Suite Interior"
-                  className="img-fluid rounded-4 shadow-sm w-100"
-                  style={{ height: "250px", objectFit: "cover" }}
-                />
-              </div>
-            </div>
-          </div>
+    <div className="py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div>
+          <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
+            Our Story
+          </span>
+          <h1 className="font-serif-luxury text-4xl font-bold text-[#0b132b] mt-1 mb-4">
+            Warm Hospitality in the Heart of Jabalpur
+          </h1>
+          <p className="text-slate-600 leading-relaxed mb-4">
+            Located at Damoh Naka, Jabalpur, Smart Hotel offers thoughtfully designed AC, Non-AC, and Luxury rooms for families, business travelers, and tourists.
+          </p>
+          <p className="text-slate-600 leading-relaxed mb-6">
+            With transparent pricing, 24/7 room service, power backup, CCTV security, and instant digital booking invoices, your stay is effortless from check-in to check-out.
+          </p>
+          <Link
+            to="/rooms"
+            className="inline-block bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] font-bold px-6 py-3 rounded-full transition-colors"
+          >
+            Explore Our Rooms
+          </Link>
         </div>
 
-        <div className="row g-4 mt-2">
-          {VALUES.map((val) => {
-            const Icon = val.icon;
-            return (
-              <div key={val.title} className="col-md-6 col-lg-3">
-                <div className="luxury-card p-4 h-100">
-                  <div
-                    className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-                    style={{
-                      width: "44px",
-                      height: "44px",
-                      backgroundColor: "rgba(201, 162, 39, 0.15)",
-                      color: "#a68216",
-                    }}
-                  >
-                    <Icon size={18} />
-                  </div>
-                  <h6 className="font-serif-luxury fw-bold text-dark mb-2">{val.title}</h6>
-                  <p className="small text-muted mb-0 lh-lg">{val.desc}</p>
-                </div>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-4">
+          <img src="/img/hotel-01.jpg" alt="Hotel Courtyard" className="rounded-2xl h-60 w-full object-cover shadow" />
+          <img src="/img/hotel-02.jpg" alt="AC Deluxe Room" className="rounded-2xl h-60 w-full object-cover shadow mt-6" />
         </div>
       </div>
     </div>

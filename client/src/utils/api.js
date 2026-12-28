@@ -1,31 +1,15 @@
-export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
+export const API_URL = (
+  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:5000" : "")
+).replace(/\/+$/, "");
 
-async function request(path, options = {}) {
-  const token = localStorage.getItem("adminToken");
-  const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-  };
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
+export async function apiFetch(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
-    headers,
   });
-
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || data.message || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.data = data;
-    throw err;
+    throw new Error(data.error || data.message || `Request failed (${res.status})`);
   }
   return data;
 }
-
-export const apiGet = (path) => request(path, { method: "GET" });
-export const apiPost = (path, body) => request(path, { method: "POST", body: JSON.stringify(body) });
-export const apiPut = (path, body) => request(path, { method: "PUT", body: JSON.stringify(body) });
-export const apiDelete = (path) => request(path, { method: "DELETE" });

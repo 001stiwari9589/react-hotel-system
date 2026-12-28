@@ -1,203 +1,102 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { FaHeart, FaSearch, FaSlidersH } from "react-icons/fa";
-import { useHotel } from "../context/HotelContext";
-import RoomCard from "../components/RoomCard";
-import RoomDetailsModal from "../components/RoomDetailsModal";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { FaCheckCircle, FaUsers } from "react-icons/fa";
+import { ROOM_META } from "../data/roomMeta";
+import { API_URL } from "../utils/api";
 
 const Rooms = () => {
-  const { rooms, wishlist } = useHotel();
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(searchParams.get("category") || "All");
-  const [guestsFilter, setGuestsFilter] = useState(Number(searchParams.get("guests") || 0));
-  const [sortBy, setSortBy] = useState("price_asc");
-  const wishlistOnly = searchParams.get("wishlist") === "1";
-  const [selectedRoom, setSelectedRoom] = useState(null);
-
-  const checkIn = searchParams.get("checkIn") || "";
-  const checkOut = searchParams.get("checkOut") || "";
+  const [rooms, setRooms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    document.title = "Rooms & Suites | Smart Hotel & Suites";
+    document.title = "Rooms | Smart Hotel Management System";
+    fetch(`${API_URL}/api/rooms`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load rooms");
+        return res.json();
+      })
+      .then((data) => setRooms(Array.isArray(data) ? data : []))
+      .catch((err) => setError(err.message || "Could not load rooms"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const categories = useMemo(() => {
-    const cats = new Set(rooms.map((r) => r.category).filter(Boolean));
-    return ["All", ...Array.from(cats)];
-  }, [rooms]);
-
-  const filteredRooms = useMemo(() => {
-    let list = [...rooms];
-    if (wishlistOnly) {
-      list = list.filter((r) => wishlist.includes(r.id));
-    }
-    if (category !== "All") {
-      list = list.filter((r) => r.category === category);
-    }
-    if (guestsFilter > 0) {
-      list = list.filter((r) => (r.capacity || 2) >= guestsFilter);
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) ||
-          (r.description || "").toLowerCase().includes(q) ||
-          (r.category || "").toLowerCase().includes(q)
-      );
-    }
-    if (sortBy === "price_asc") list.sort((a, b) => a.price - b.price);
-    else if (sortBy === "price_desc") list.sort((a, b) => b.price - a.price);
-    else if (sortBy === "rating") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    return list;
-  }, [rooms, wishlistOnly, wishlist, category, guestsFilter, search, sortBy]);
-
-  const bookingQuery = useMemo(() => {
-    const p = new URLSearchParams();
-    if (checkIn) p.set("checkIn", checkIn);
-    if (checkOut) p.set("checkOut", checkOut);
-    if (guestsFilter > 0) p.set("guests", String(guestsFilter));
-    return p.toString();
-  }, [checkIn, checkOut, guestsFilter]);
-
-  const toggleWishlistFilter = () => {
-    const next = !wishlistOnly;
-    const params = new URLSearchParams(searchParams);
-    if (next) params.set("wishlist", "1");
-    else params.delete("wishlist");
-    setSearchParams(params);
-  };
-
   return (
-    <div style={{ paddingTop: "96px" }} className="pb-5 bg-ivory min-vh-100">
-      <div className="container py-4">
-        <div className="text-center mx-auto mb-4" style={{ maxWidth: "660px" }}>
-          <span className="section-eyebrow">Accommodations</span>
-          <h1 className="display-5 fw-bold text-dark mb-2">Rooms &amp; Luxury Suites</h1>
-          <p className="text-muted mb-0">
-            Browse our curated collection of rooms. Filter by category, guest capacity, or saved wishlist.
-          </p>
-        </div>
-
-        {/* Filter Bar */}
-        <div className="luxury-card p-3 p-md-4 mb-4">
-          <div className="row g-3 align-items-end">
-            <div className="col-lg-3 col-md-6">
-              <label className="form-label small fw-semibold text-muted mb-1">
-                <FaSearch className="text-gold me-1" /> Search
-              </label>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search suite or feature..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-
-            <div className="col-lg-2 col-md-6">
-              <label className="form-label small fw-semibold text-muted mb-1">
-                <FaSlidersH className="text-gold me-1" /> Category
-              </label>
-              <select
-                className="form-select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="col-lg-2 col-md-4">
-              <label className="form-label small fw-semibold text-muted mb-1">Min Guests</label>
-              <select
-                className="form-select"
-                value={guestsFilter}
-                onChange={(e) => setGuestsFilter(Number(e.target.value))}
-              >
-                <option value={0}>Any Guests</option>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n}+ Guests
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="col-lg-3 col-md-4">
-              <label className="form-label small fw-semibold text-muted mb-1">Sort By</label>
-              <select
-                className="form-select"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-              >
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                <option value="rating">Top Rated</option>
-              </select>
-            </div>
-
-            <div className="col-lg-2 col-md-4">
-              <button
-                type="button"
-                onClick={toggleWishlistFilter}
-                className={`btn w-100 d-flex align-items-center justify-content-center gap-2 ${
-                  wishlistOnly ? "btn-gold" : "btn-outline-navy"
-                }`}
-              >
-                <FaHeart />
-                <span>Wishlist ({wishlist.length})</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Rooms Grid */}
-        {filteredRooms.length === 0 ? (
-          <div className="luxury-card p-5 text-center">
-            <h5 className="font-serif-luxury fw-bold mb-2">No matching rooms found</h5>
-            <p className="text-muted small mb-3">
-              Try clearing your filters or exploring all room categories.
-            </p>
-            <button
-              type="button"
-              className="btn btn-navy btn-sm"
-              onClick={() => {
-                setSearch("");
-                setCategory("All");
-                setGuestsFilter(0);
-                setSearchParams({});
-              }}
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="row g-4">
-            {filteredRooms.map((room) => (
-              <div key={room.id} className="col-lg-4 col-md-6">
-                <RoomCard
-                  room={room}
-                  bookingQuery={bookingQuery}
-                  onViewDetails={setSelectedRoom}
-                />
-              </div>
-            ))}
-          </div>
-        )}
+    <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
+      <div className="text-center max-w-2xl mx-auto mb-10">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
+          Accommodations
+        </span>
+        <h1 className="font-serif-luxury text-4xl font-bold text-[#0b132b] mt-1 mb-2">
+          Our Rooms &amp; Tariffs
+        </h1>
+        <p className="text-sm text-slate-600">
+          Live room tariffs directly from our hotel server. Choose your ideal room and book instantly.
+        </p>
       </div>
 
-      <RoomDetailsModal
-        room={selectedRoom}
-        bookingQuery={bookingQuery}
-        onClose={() => setSelectedRoom(null)}
-      />
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-96 rounded-2xl bg-slate-200 animate-pulse" />
+          ))}
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-center text-sm">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {rooms.map((room) => {
+            const meta = ROOM_META[room.id] || ROOM_META.ac;
+            return (
+              <div
+                key={room.id}
+                className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-xl transition-all flex flex-col"
+              >
+                <img src={meta.image} alt={room.name} className="w-full h-56 object-cover" />
+                <div className="p-6 flex-1 flex flex-col">
+                  <div className="flex items-center justify-between mb-2">
+                    <h2 className="font-serif-luxury text-2xl font-bold text-[#0b132b]">
+                      {room.name}
+                    </h2>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+                      <FaUsers className="text-[#c9a227]" /> Max {room.guests}
+                    </span>
+                  </div>
+
+                  <p className="text-sm text-slate-600 mb-4">{meta.description}</p>
+
+                  <ul className="space-y-1.5 mb-6 text-xs text-slate-700">
+                    {meta.amenities.map((a) => (
+                      <li key={a} className="flex items-center gap-2">
+                        <FaCheckCircle className="text-[#c9a227]" /> {a}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                      <span className="text-2xl font-bold text-[#0b132b]">₹{room.price}</span>
+                      <span className="text-xs text-slate-500"> / night</span>
+                    </div>
+                    <Link
+                      to={`/booking?roomId=${room.id}`}
+                      className="bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] font-bold text-sm px-5 py-2.5 rounded-full transition-colors"
+                    >
+                      Book Room
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
