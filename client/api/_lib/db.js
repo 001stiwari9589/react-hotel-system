@@ -35,15 +35,20 @@ const contactSchema = new mongoose.Schema({
 const BookingModel = mongoose.models.Booking || mongoose.model("Booking", bookingSchema);
 const ContactModel = mongoose.models.Contact || mongoose.model("Contact", contactSchema);
 
+export let lastMongoError = null;
+
 export async function connectMongo() {
   const uri = process.env.MONGO_URI;
   if (!uri) return false;
   if (cachedConn && mongoose.connection.readyState === 1) return true;
   try {
-    cachedConn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
+    cachedConn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
     globalThis.__smartHotelMongo = cachedConn;
+    lastMongoError = null;
     return true;
-  } catch {
+  } catch (err) {
+    lastMongoError = err.message;
+    console.error("MongoDB connect error:", err.message);
     return false;
   }
 }
