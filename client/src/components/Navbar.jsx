@@ -32,7 +32,7 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link to="/" onClick={() => setOpen(false)} className="flex items-center shrink-0">
-            <BrandLogo variant="light" className="h-10 sm:h-11 w-auto" />
+            <BrandLogo variant="light" className="h-11 sm:h-12 w-auto" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6">

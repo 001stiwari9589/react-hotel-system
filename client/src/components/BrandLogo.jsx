@@ -7,7 +7,7 @@ const BrandLogo = ({ variant = "light", className = "h-10 w-auto" }) => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 360 96"
+      viewBox="0 0 410 96"
       className={className}
       role="img"
       aria-label="SmartHotel Grand Suites"
@@ -34,7 +34,7 @@ const BrandLogo = ({ variant = "light", className = "h-10 w-auto" }) => {
         x="112"
         y="54"
         fontFamily="Playfair Display, Georgia, serif"
-        fontSize="38"
+        fontSize="48"
         fontWeight="700"
         fill={primaryText}
       >
@@ -42,10 +42,11 @@ const BrandLogo = ({ variant = "light", className = "h-10 w-auto" }) => {
       </text>
       <text
         x="114"
-        y="76"
+        y="80"
         fontFamily="Inter, Arial, sans-serif"
-        fontSize="12"
-        letterSpacing="5"
+        fontSize="15"
+        fontWeight="600"
+        letterSpacing="5.5"
         fill={subText}
       >
         GRAND SUITES

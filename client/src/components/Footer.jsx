@@ -9,7 +9,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10">
           <div>
             <Link to="/" className="inline-block mb-3">
-              <BrandLogo variant="dark" className="h-11 w-auto" />
+              <BrandLogo variant="dark" className="h-12 w-auto" />
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed mb-4">
               Comfortable AC, Deluxe, Family, and Luxury rooms at Damoh Naka, Jabalpur with instant online booking and transparent tariffs.
