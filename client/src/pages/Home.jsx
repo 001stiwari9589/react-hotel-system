@@ -99,6 +99,7 @@ function AnimatedCounter({ target, suffix = "" }) {
 
 const Home = () => {
   const [openFaq, setOpenFaq] = useState(-1);
+  const [showAllFaqMobile, setShowAllFaqMobile] = useState(false);
 
   useEffect(() => {
     document.title = "Smart Hotel | Comfortable Stays & Instant Booking";
@@ -165,33 +166,37 @@ const Home = () => {
       </section>
 
       {/* Smooth Animated FAQ Accordion (Minimized on mobile) */}
-      <section className="py-10 sm:py-16 bg-[#faf8f4] border-t border-slate-200">
+      <section className="py-6 sm:py-16 bg-[#faf8f4] border-t border-slate-200">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-6 sm:mb-10">
-            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#a68216]">
+          <div className="text-center mb-4 sm:mb-10">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#a68216]">
               Clear &amp; Transparent Answers
             </span>
-            <h2 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-[#0b132b] mt-1">
+            <h2 className="font-serif-luxury text-xl sm:text-3xl font-bold text-[#0b132b] mt-1">
               Frequently Asked Questions
             </h2>
           </div>
 
-          <div className="space-y-2 sm:space-y-3">
+          <div className="space-y-1.5 sm:space-y-3">
             {FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
+              const hideOnMobile = !showAllFaqMobile && idx >= 3;
               return (
                 <div
                   key={item.q}
-                  className="bg-white rounded-xl border border-slate-200 overflow-hidden transition-shadow hover:shadow-sm"
+                  className={`bg-white rounded-lg sm:rounded-xl border border-slate-200 overflow-hidden transition-shadow hover:shadow-sm ${
+                    hideOnMobile ? "hidden sm:block" : ""
+                  }`}
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="w-full px-4 py-3 sm:px-5 sm:py-4 text-left flex items-center justify-between gap-3 font-semibold text-xs sm:text-base text-[#0b132b] hover:bg-slate-50 transition-colors cursor-pointer"
+                    className="w-full px-3 py-2 sm:px-5 sm:py-4 text-left flex items-center justify-between gap-2.5 font-semibold text-[11px] sm:text-base text-[#0b132b] hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <span>{item.q}</span>
                     <FaChevronDown
+                      size={11}
                       className={`text-[#c9a227] shrink-0 transition-transform duration-300 ${
                         isOpen ? "rotate-180" : ""
                       }`}
@@ -203,7 +208,7 @@ const Home = () => {
                     }`}
                   >
                     <div className="overflow-hidden">
-                      <div className="px-4 pb-3 pt-2 sm:px-5 sm:pb-4 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                      <div className="px-3 pb-2.5 pt-1.5 sm:px-5 sm:pb-4 text-[11px] sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100">
                         {item.a}
                       </div>
                     </div>
@@ -212,6 +217,18 @@ const Home = () => {
               );
             })}
           </div>
+
+          {FAQS.length > 3 && (
+            <div className="mt-3 text-center sm:hidden">
+              <button
+                type="button"
+                onClick={() => setShowAllFaqMobile((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#c9a227]/60 bg-white text-[11px] font-semibold text-[#0b132b] shadow-xs cursor-pointer"
+              >
+                {showAllFaqMobile ? "Show Fewer FAQs" : `View All FAQs (${FAQS.length})`}
+              </button>
+            </div>
+          )}
         </div>
       </section>
     </div>
