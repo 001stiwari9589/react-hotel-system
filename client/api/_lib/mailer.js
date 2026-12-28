@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 
 const OWNER_EMAIL = process.env.OWNER_EMAIL || "001stiwari9589@gmail.com";
+const SITE_URL = (process.env.SITE_URL || "https://react-hotel-system-five.vercel.app").replace(/\/+$/, "");
 
 function getTransporter() {
   const user = process.env.EMAIL_USER;
@@ -13,21 +14,135 @@ function getTransporter() {
   });
 }
 
-function wrapHtml(title, bodyHtml) {
+function wrapHtml({ badge, badgeBg = "#eab308", badgeText = "#0b132b", title, subtitle, bodyHtml }) {
   return `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-      <div style="background:#0b132b;color:#ffffff;padding:20px 24px;border-bottom:3px solid #c9a227;">
-        <h2 style="margin:0;color:#eab308;font-size:20px;">SmartHotel Grand Suites</h2>
-        <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">Damoh Naka, Jabalpur, MP • +91 95890 18011</p>
-      </div>
-      <div style="padding:24px;background:#ffffff;color:#0f172a;font-size:14px;line-height:1.6;">
-        <h3 style="margin-top:0;color:#0b132b;">${title}</h3>
-        ${bodyHtml}
-      </div>
-      <div style="background:#faf8f4;padding:14px 24px;font-size:12px;color:#64748b;text-align:center;border-top:1px solid #e2e8f0;">
-        SmartHotel Grand Suites • ${OWNER_EMAIL} • +91 95890 18011
-      </div>
-    </div>
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta name="color-scheme" content="light dark" />
+      <meta name="supported-color-schemes" content="light dark" />
+    </head>
+    <body style="margin:0;padding:16px;background-color:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 10px 25px rgba(11,19,43,0.08);">
+        <tr>
+          <td style="background-color:#0b132b;padding:24px 24px 20px;border-bottom:4px solid #c9a227;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+              <tr>
+                <td>
+                  <div style="font-family:Georgia,serif;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:0.4px;">
+                    Smart<span style="color:#eab308;">Hotel</span>
+                  </div>
+                  <div style="font-size:10px;letter-spacing:3px;color:#cbd5e1;margin-top:2px;">
+                    GRAND SUITES • JABALPUR
+                  </div>
+                </td>
+                <td align="right" valign="middle">
+                  <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:${badgeBg};color:${badgeText};font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">
+                    ${badge}
+                  </span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px;">
+            <h2 style="margin:0 0 6px;font-family:Georgia,serif;font-size:20px;color:#0b132b;">${title}</h2>
+            ${subtitle ? `<p style="margin:0 0 18px;font-size:13px;color:#475569;line-height:1.5;">${subtitle}</p>` : ""}
+            ${bodyHtml}
+          </td>
+        </tr>
+
+        <tr>
+          <td style="background-color:#0b132b;padding:16px 24px;text-align:center;color:#cbd5e1;font-size:12px;">
+            <div style="color:#eab308;font-weight:700;margin-bottom:4px;">SmartHotel Grand Suites</div>
+            <div>Damoh Naka, Jabalpur, Madhya Pradesh, India</div>
+            <div style="margin-top:4px;">
+              <a href="tel:9589018011" style="color:#ffffff;text-decoration:none;">+91 95890 18011</a>
+              &nbsp;•&nbsp;
+              <a href="mailto:${OWNER_EMAIL}" style="color:#eab308;text-decoration:none;">${OWNER_EMAIL}</a>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+}
+
+function bookingSummaryBlock(booking, isOwner) {
+  const invoiceUrl = `${SITE_URL}/bill/${encodeURIComponent(booking.code)}?phone=${encodeURIComponent(booking.phone)}`;
+  const rows = [
+    ["Guest Name", booking.name],
+    ["Mobile", booking.phone],
+    ["Email", booking.email],
+    ["Room Category", booking.roomName],
+    ["Check-In Date", booking.checkIn],
+    ["Check-Out Date", booking.checkOut],
+    ["Stay Summary", `${booking.guests} Guest(s) • ${booking.nights} Night(s)`],
+  ];
+
+  const rowsHtml = rows
+    .map(
+      ([label, val]) => `
+      <tr>
+        <td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;width:42%;">${label}</td>
+        <td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-size:13px;font-weight:600;">${val}</td>
+      </tr>`
+    )
+    .join("");
+
+  const actionHtml = isOwner
+    ? `
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px;">
+        <tr>
+          <td style="padding-right:6px;" width="50%">
+            <a href="tel:${booking.phone}" style="display:block;text-align:center;background-color:#0b132b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              Call Guest
+            </a>
+          </td>
+          <td style="padding-left:6px;" width="50%">
+            <a href="https://wa.me/91${booking.phone}" style="display:block;text-align:center;background-color:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              WhatsApp Guest
+            </a>
+          </td>
+        </tr>
+      </table>`
+    : `
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px;">
+        <tr>
+          <td style="padding-right:6px;" width="50%">
+            <a href="${invoiceUrl}" style="display:block;text-align:center;background-color:#eab308;color:#0b132b;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              View / Print Bill
+            </a>
+          </td>
+          <td style="padding-left:6px;" width="50%">
+            <a href="https://wa.me/919589018011" style="display:block;text-align:center;background-color:#0b132b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              WhatsApp Support
+            </a>
+          </td>
+        </tr>
+      </table>`;
+
+  return `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#faf8f4;border:1.5px solid #c9a227;border-radius:12px;margin-bottom:16px;">
+      <tr>
+        <td style="padding:14px 16px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#a68216;font-weight:700;">Booking Code</div>
+          <div style="font-size:18px;font-weight:700;color:#0b132b;margin-top:2px;">${booking.code}</div>
+        </td>
+        <td align="right" style="padding:14px 16px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#a68216;font-weight:700;">Total Tariff</div>
+          <div style="font-size:20px;font-weight:700;color:#0b132b;margin-top:2px;">₹${Number(booking.total).toLocaleString("en-IN")}</div>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      ${rowsHtml}
+    </table>
+    ${actionHtml}
   `;
 }
 
@@ -39,19 +154,6 @@ export async function sendBookingEmails(booking) {
   }
 
   const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
-  const detailsTable = `
-    <table style="width:100%;border-collapse:collapse;margin:12px 0;">
-      <tr><td style="padding:6px 0;color:#64748b;">Booking Code</td><td style="font-weight:700;">${booking.code}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Guest Name</td><td>${booking.name}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Phone</td><td>${booking.phone}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Email</td><td>${booking.email}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Room</td><td>${booking.roomName}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Check-In</td><td>${booking.checkIn}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Check-Out</td><td>${booking.checkOut}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Guests / Nights</td><td>${booking.guests} Guest(s) • ${booking.nights} Night(s)</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">Total Amount</td><td style="font-weight:700;color:#0b132b;">₹${Number(booking.total).toLocaleString("en-IN")}</td></tr>
-    </table>
-  `;
 
   try {
     await Promise.all([
@@ -59,16 +161,25 @@ export async function sendBookingEmails(booking) {
         from,
         to: OWNER_EMAIL,
         subject: `New Room Booking: ${booking.code} - ${booking.roomName}`,
-        html: wrapHtml("New Room Booking Received", detailsTable),
+        html: wrapHtml({
+          badge: "New Booking",
+          title: "New Room Reservation Received",
+          subtitle: "A guest has just booked a room on your website. Details are below:",
+          bodyHtml: bookingSummaryBlock(booking, true),
+        }),
       }),
       transporter.sendMail({
         from,
         to: booking.email,
         subject: `Booking Confirmed (${booking.code}) - SmartHotel Grand Suites`,
-        html: wrapHtml(
-          "Your Room Booking is Confirmed!",
-          `<p>Dear ${booking.name}, thank you for booking with SmartHotel Grand Suites.</p>${detailsTable}`
-        ),
+        html: wrapHtml({
+          badge: "Confirmed",
+          badgeBg: "#dcfce7",
+          badgeText: "#166534",
+          title: `Thank You, ${booking.name}!`,
+          subtitle: "Your reservation at SmartHotel Grand Suites, Jabalpur is confirmed.",
+          bodyHtml: bookingSummaryBlock(booking, false),
+        }),
       }),
     ]);
     return true;
@@ -82,7 +193,11 @@ export async function sendCancellationEmails(booking) {
   const transporter = getTransporter();
   if (!transporter) return false;
   const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
-  const body = `<p>Booking <strong>${booking.code}</strong> (${booking.roomName}, ${booking.checkIn} to ${booking.checkOut}) for <strong>${booking.name}</strong> (${booking.phone}) has been <strong>Cancelled</strong>.</p>`;
+  const bodyHtml = `
+    <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;color:#991b1b;font-size:13px;line-height:1.6;">
+      Booking <strong>${booking.code}</strong> (${booking.roomName}, ${booking.checkIn} to ${booking.checkOut}) for <strong>${booking.name}</strong> (${booking.phone}) has been marked as <strong>Cancelled</strong>.
+    </div>
+  `;
 
   try {
     await Promise.all([
@@ -90,13 +205,25 @@ export async function sendCancellationEmails(booking) {
         from,
         to: OWNER_EMAIL,
         subject: `Booking Cancelled: ${booking.code}`,
-        html: wrapHtml("Booking Cancelled", body),
+        html: wrapHtml({
+          badge: "Cancelled",
+          badgeBg: "#fee2e2",
+          badgeText: "#991b1b",
+          title: "Booking Cancellation Notice",
+          bodyHtml,
+        }),
       }),
       transporter.sendMail({
         from,
         to: booking.email,
         subject: `Booking Cancelled (${booking.code}) - SmartHotel Grand Suites`,
-        html: wrapHtml("Your Booking Has Been Cancelled", body),
+        html: wrapHtml({
+          badge: "Cancelled",
+          badgeBg: "#fee2e2",
+          badgeText: "#991b1b",
+          title: "Your Booking Has Been Cancelled",
+          bodyHtml,
+        }),
       }),
     ]);
     return true;
@@ -110,12 +237,24 @@ export async function sendContactEmail(entry) {
   const transporter = getTransporter();
   if (!transporter) return false;
   const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
-  const body = `
-    <p><strong>Name:</strong> ${entry.name}</p>
-    <p><strong>Phone:</strong> ${entry.phone}</p>
-    <p><strong>Email:</strong> ${entry.email || "Not provided"}</p>
-    <p><strong>Subject:</strong> ${entry.subject}</p>
-    <p><strong>Message:</strong><br/>${entry.message}</p>
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <tr><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;width:35%;">Name</td><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;font-size:13px;">${entry.name}</td></tr>
+      <tr><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;">Mobile</td><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;font-size:13px;">${entry.phone}</td></tr>
+      <tr><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;">Email</td><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;font-size:13px;">${entry.email || "Not provided"}</td></tr>
+      <tr><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;">Subject</td><td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;font-size:13px;">${entry.subject}</td></tr>
+      <tr><td style="padding:10px 12px;color:#64748b;font-size:13px;vertical-align:top;">Message</td><td style="padding:10px 12px;font-size:13px;color:#0f172a;line-height:1.5;">${entry.message}</td></tr>
+    </table>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;">
+      <tr>
+        <td style="padding-right:6px;" width="50%">
+          <a href="tel:${entry.phone}" style="display:block;text-align:center;background-color:#0b132b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">Call Guest</a>
+        </td>
+        <td style="padding-left:6px;" width="50%">
+          <a href="https://wa.me/91${entry.phone}" style="display:block;text-align:center;background-color:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">WhatsApp Guest</a>
+        </td>
+      </tr>
+    </table>
   `;
 
   try {
@@ -123,7 +262,12 @@ export async function sendContactEmail(entry) {
       from,
       to: OWNER_EMAIL,
       subject: `Website Enquiry: ${entry.subject} - ${entry.name}`,
-      html: wrapHtml("New Contact Enquiry", body),
+      html: wrapHtml({
+        badge: "New Enquiry",
+        title: "New Contact Form Message",
+        subtitle: "Someone submitted an enquiry on your Contact page:",
+        bodyHtml,
+      }),
     });
     return true;
   } catch (err) {
