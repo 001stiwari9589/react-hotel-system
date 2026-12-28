@@ -104,17 +104,21 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function animateScrollOneCard(el, direction, duration = 900) {
+function animateScrollOneCard(el, direction, duration = 700) {
   if (!el) return;
+  if (el._scrollRaf) {
+    cancelAnimationFrame(el._scrollRaf);
+    el._scrollRaf = null;
+  }
+
   const firstCard = el.firstElementChild;
-  const step = firstCard ? firstCard.getBoundingClientRect().width + 20 : 350;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 20;
+  const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 350;
   const start = el.scrollLeft;
   const max = Math.max(0, el.scrollWidth - el.clientWidth);
+  const target = Math.max(0, Math.min(max, start + direction * step));
 
-  let target = start + direction * step;
-  if (direction > 0 && start >= max - 4) target = 0;
-  else if (direction < 0 && start <= 4) target = max;
-  else target = Math.max(0, Math.min(max, target));
+  if (Math.abs(target - start) < 1) return;
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     el.scrollLeft = target;
@@ -125,9 +129,13 @@ function animateScrollOneCard(el, direction, duration = 900) {
   const tick = (now) => {
     const progress = Math.min(1, (now - startTime) / duration);
     el.scrollLeft = start + (target - start) * easeInOutCubic(progress);
-    if (progress < 1) requestAnimationFrame(tick);
+    if (progress < 1) {
+      el._scrollRaf = requestAnimationFrame(tick);
+    } else {
+      el._scrollRaf = null;
+    }
   };
-  requestAnimationFrame(tick);
+  el._scrollRaf = requestAnimationFrame(tick);
 }
 
 function getCircularDiff(index, active, total) {

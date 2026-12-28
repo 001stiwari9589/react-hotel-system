@@ -28,11 +28,12 @@
   border: 1px solid rgba(201, 162, 39, 0.35);
   box-shadow: 0 6px 20px rgba(11, 19, 43, 0.08);
   overflow: hidden;
-  transition: transform 0.28s ease, box-shadow 0.28s ease;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .hotel-service-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-6px);
   box-shadow: var(--shadow-md);
 }
 
@@ -43,7 +44,7 @@
   scroll-behavior: auto;
   scrollbar-width: none;
   will-change: scroll-position;
-  padding: 8px 4px 14px;
+  padding: 12px 6px 18px;
 }
 
 .hs-desktop-track::-webkit-scrollbar {
@@ -163,7 +164,17 @@
   scroll-behavior: auto;
   scrollbar-width: none;
   will-change: scroll-position;
-  padding: 10px 4px 14px;
+  padding: 12px 6px 18px;
+}
+
+.review-card-smooth {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.review-card-smooth:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
 }
 
 .marquee-track::-webkit-scrollbar {

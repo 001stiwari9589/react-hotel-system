@@ -95,7 +95,7 @@ const ReviewCard = ({ review, onReadMore }) => {
     review.quote.length > 95 ? `${review.quote.slice(0, 95).trim()}...` : review.quote;
 
   return (
-    <article className="bg-white rounded-2xl p-4 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full flex flex-col justify-between">
+    <article className="review-card-smooth bg-white rounded-2xl p-4 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2.5">
@@ -176,8 +176,56 @@ const GuestReviews = () => {
     };
   }, [mobilePaused]);
 
-  const scrollByArrow = (delta) => {
-    trackRef.current?.scrollBy({ left: delta, behavior: "smooth" });
+  const scrollByArrow = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    if (el._scrollRaf) {
+      cancelAnimationFrame(el._scrollRaf);
+      el._scrollRaf = null;
+    }
+
+    const firstCard = el.firstElementChild;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 20;
+    const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 380;
+    const copy = el.children[REVIEWS.length];
+    const loop = copy && copy.offsetLeft > el.children[0].offsetLeft
+      ? copy.offsetLeft - el.children[0].offsetLeft
+      : 0;
+
+    let start = el.scrollLeft;
+    if (loop > 0 && direction < 0 && start < step) {
+      start += loop;
+      el.scrollLeft = start;
+    }
+
+    const max = Math.max(0, el.scrollWidth - el.clientWidth);
+    const target = loop > 0
+      ? start + direction * step
+      : Math.max(0, Math.min(max, start + direction * step));
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.scrollLeft = loop > 0 ? ((target % loop) + loop) % loop : target;
+      return;
+    }
+
+    el.dataset.animating = "1";
+    const duration = 680;
+    const startTime = performance.now();
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const tick = (now) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      let nextPos = start + (target - start) * ease(progress);
+      if (loop > 0 && nextPos >= loop) nextPos -= loop;
+      el.scrollLeft = nextPos;
+      if (progress < 1) {
+        el._scrollRaf = requestAnimationFrame(tick);
+      } else {
+        el._scrollRaf = null;
+        delete el.dataset.animating;
+      }
+    };
+    el._scrollRaf = requestAnimationFrame(tick);
   };
 
   const prevMobile = () => setMobileIdx((i) => (i - 1 + REVIEWS.length) % REVIEWS.length);
@@ -204,7 +252,7 @@ const GuestReviews = () => {
           <button
             type="button"
             aria-label="Previous reviews"
-            onClick={() => scrollByArrow(-380)}
+            onClick={() => scrollByArrow(-1)}
             className="carousel-arrow-btn carousel-arrow-left -left-3"
           >
             <FaChevronLeft size={14} />
@@ -226,7 +274,7 @@ const GuestReviews = () => {
           <button
             type="button"
             aria-label="Next reviews"
-            onClick={() => scrollByArrow(380)}
+            onClick={() => scrollByArrow(1)}
             className="carousel-arrow-btn carousel-arrow-right -right-3"
           >
             <FaChevronRight size={14} />

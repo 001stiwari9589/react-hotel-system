@@ -14,7 +14,7 @@ export default function useAutoScroll(trackRef, count, speed = 40) {
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
       const copy = el.children[count];
-      if (laptop.matches && !paused && copy) {
+      if (laptop.matches && !paused && copy && el.dataset.animating !== "1") {
         const loop = copy.offsetLeft - el.children[0].offsetLeft;
         pos -= speed * dt;
         if (pos <= 0) pos += loop;
