@@ -1,0 +1,10 @@
+import { connectMongo } from "./_lib/db.js";
+
+export default async function handler(_req, res) {
+  const mongo = await connectMongo();
+  res.status(200).json({
+    ok: true,
+    storage: mongo ? "mongodb" : "tmp-json",
+    emailConfigured: Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS),
+  });
+}
