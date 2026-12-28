@@ -1,4 +1,6 @@
 import nodemailer from "nodemailer";
+import { buildInvoicePdfBuffer } from "./invoicePdf.js";
+import { signBookingAction } from "./token.js";
 
 const OWNER_EMAIL = process.env.OWNER_EMAIL || "001stiwari9589@gmail.com";
 const SITE_URL = (process.env.SITE_URL || "https://react-hotel-system-five.vercel.app").replace(/\/+$/, "");
@@ -93,22 +95,40 @@ function bookingSummaryBlock(booking, isOwner) {
     )
     .join("");
 
-  const actionHtml = isOwner
-    ? `
+  const ownerActions = isOwner
+    ? (() => {
+        const confirmToken = signBookingAction(booking.code, "confirm");
+        const rejectToken = signBookingAction(booking.code, "reject");
+        const confirmUrl = `${SITE_URL}/api/booking-action?code=${encodeURIComponent(booking.code)}&action=confirm&token=${confirmToken}`;
+        const rejectUrl = `${SITE_URL}/api/booking-action?code=${encodeURIComponent(booking.code)}&action=reject&token=${rejectToken}`;
+        return `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px;">
         <tr>
           <td style="padding-right:6px;" width="50%">
-            <a href="tel:${booking.phone}" style="display:block;text-align:center;background-color:#0b132b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
-              Call Guest
+            <a href="${confirmUrl}" style="display:block;text-align:center;background-color:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              Confirm Booking
             </a>
           </td>
           <td style="padding-left:6px;" width="50%">
-            <a href="https://wa.me/91${booking.phone}" style="display:block;text-align:center;background-color:#16a34a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+            <a href="${rejectUrl}" style="display:block;text-align:center;background-color:#dc2626;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;">
+              Reject &amp; Free Room
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-right:6px;padding-top:8px;" width="50%">
+            <a href="tel:${booking.phone}" style="display:block;text-align:center;background-color:#0b132b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:10px 14px;border-radius:10px;">
+              Call Guest
+            </a>
+          </td>
+          <td style="padding-left:6px;padding-top:8px;" width="50%">
+            <a href="https://wa.me/91${booking.phone}" style="display:block;text-align:center;background-color:#25D366;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:10px 14px;border-radius:10px;">
               WhatsApp Guest
             </a>
           </td>
         </tr>
-      </table>`
+      </table>`;
+      })()
     : `
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px;">
         <tr>
@@ -142,7 +162,7 @@ function bookingSummaryBlock(booking, isOwner) {
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
       ${rowsHtml}
     </table>
-    ${actionHtml}
+    ${ownerActions}
   `;
 }
 
@@ -156,6 +176,7 @@ export async function sendBookingEmails(booking) {
   const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
 
   try {
+    const pdfBuffer = await buildInvoicePdfBuffer(booking);
     await Promise.all([
       transporter.sendMail({
         from,
@@ -164,27 +185,65 @@ export async function sendBookingEmails(booking) {
         html: wrapHtml({
           badge: "New Booking",
           title: "New Room Reservation Received",
-          subtitle: "A guest has just booked a room on your website. Details are below:",
+          subtitle: "A guest has just booked a room on your website. You can confirm or reject (to free the room) below:",
           bodyHtml: bookingSummaryBlock(booking, true),
         }),
       }),
       transporter.sendMail({
         from,
         to: booking.email,
-        subject: `Booking Confirmed (${booking.code}) - SmartHotel Grand Suites`,
+        subject: `Congratulations! Booking Confirmed (${booking.code}) - SmartHotel Grand Suites`,
         html: wrapHtml({
           badge: "Confirmed",
           badgeBg: "#dcfce7",
           badgeText: "#166534",
-          title: `Thank You, ${booking.name}!`,
-          subtitle: "Your reservation at SmartHotel Grand Suites, Jabalpur is confirmed.",
+          title: `Congratulations, ${booking.name}!`,
+          subtitle:
+            "Warm greetings from SmartHotel Grand Suites, Jabalpur! Your room reservation is confirmed and your official PDF invoice is attached to this email.",
           bodyHtml: bookingSummaryBlock(booking, false),
         }),
+        attachments: [
+          {
+            filename: `SmartHotel-${booking.code}.pdf`,
+            content: pdfBuffer,
+            contentType: "application/pdf",
+          },
+        ],
       }),
     ]);
     return true;
   } catch (err) {
     console.error("Booking email error:", err.message);
+    return false;
+  }
+}
+
+export async function sendRejectionEmail(booking) {
+  const transporter = getTransporter();
+  if (!transporter || !booking?.email) return false;
+  const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
+  const bodyHtml = `
+    <div style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;color:#991b1b;font-size:13px;line-height:1.6;">
+      Dear <strong>${booking.name}</strong>, your booking request <strong>${booking.code}</strong> (${booking.roomName}, ${booking.checkIn} to ${booking.checkOut}) could not be accommodated and has been released. Please call us on <strong>+91 95890 18011</strong> for alternate room options.
+    </div>
+  `;
+
+  try {
+    await transporter.sendMail({
+      from,
+      to: booking.email,
+      subject: `Booking Update (${booking.code}) - SmartHotel Grand Suites`,
+      html: wrapHtml({
+        badge: "Released",
+        badgeBg: "#fee2e2",
+        badgeText: "#991b1b",
+        title: "Room Availability Update",
+        bodyHtml,
+      }),
+    });
+    return true;
+  } catch (err) {
+    console.error("Rejection email error:", err.message);
     return false;
   }
 }

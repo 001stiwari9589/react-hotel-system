@@ -119,6 +119,46 @@ export async function cancelBookingRecord(code, phone, todayStr) {
   return all[idx];
 }
 
+export async function getBookedRoomIds(checkIn, checkOut, rooms) {
+  if (await connectMongo()) {
+    const overlapping = await BookingModel.find(
+      {
+        status: "Confirmed",
+        checkIn: { $lt: checkOut },
+        checkOut: { $gt: checkIn },
+      },
+      { roomId: 1 }
+    ).lean();
+
+    const counts = {};
+    for (const item of overlapping) {
+      counts[item.roomId] = (counts[item.roomId] || 0) + 1;
+    }
+    return rooms.filter((r) => (counts[r.id] || 0) >= r.total).map((r) => r.id);
+  }
+
+  const all = readTmp(TMP_BOOKINGS).filter(
+    (b) => b.status === "Confirmed" && b.checkIn < checkOut && b.checkOut > checkIn
+  );
+  const counts = {};
+  for (const item of all) {
+    counts[item.roomId] = (counts[item.roomId] || 0) + 1;
+  }
+  return rooms.filter((r) => (counts[r.id] || 0) >= r.total).map((r) => r.id);
+}
+
+export async function updateBookingStatusByCode(code, status) {
+  if (await connectMongo()) {
+    return BookingModel.findOneAndUpdate({ code }, { status }, { new: true });
+  }
+  const all = readTmp(TMP_BOOKINGS);
+  const idx = all.findIndex((b) => b.code === code);
+  if (idx === -1) return null;
+  all[idx].status = status;
+  writeTmp(TMP_BOOKINGS, all);
+  return all[idx];
+}
+
 export async function saveContactRecord(entry) {
   if (await connectMongo()) {
     return ContactModel.create(entry);

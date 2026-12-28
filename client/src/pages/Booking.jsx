@@ -26,6 +26,7 @@ const Booking = () => {
   const [checkOut, setCheckOut] = useState(addDays(minToday, 1));
   const [guests, setGuests] = useState(1);
 
+  const [bookedIds, setBookedIds] = useState([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -52,6 +53,19 @@ const Booking = () => {
         }
       });
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!checkIn || !checkOut || checkOut <= checkIn) return;
+    fetch(
+      `${API_URL}/api/availability?checkIn=${encodeURIComponent(checkIn)}&checkOut=${encodeURIComponent(checkOut)}`
+    )
+      .then((r) => (r.ok ? r.json() : { bookedRoomIds: [] }))
+      .then((data) => {
+        const ids = Array.isArray(data.bookedRoomIds) ? data.bookedRoomIds : [];
+        setBookedIds(ids);
+      })
+      .catch(() => setBookedIds([]));
+  }, [checkIn, checkOut]);
 
   const selectedRoom = useMemo(
     () => (roomId ? rooms.find((r) => r.id === roomId) || null : null),
@@ -87,6 +101,9 @@ const Booking = () => {
     setError("");
 
     if (!selectedRoom) return setError("Please select a room.");
+    if (bookedIds.includes(selectedRoom.id)) {
+      return setError(`${selectedRoom.name} is already booked for ${checkIn} to ${checkOut}. Please choose another room or different dates.`);
+    }
     if (!name.trim()) return setError("Please enter your full name.");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Please enter a valid email address.");
     if (!/^[6-9]\d{9}$/.test(phone.trim())) return setError("Please enter a valid 10-digit mobile number.");
@@ -161,12 +178,20 @@ const Booking = () => {
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
             >
               <option value="">-- Select a Room --</option>
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} — ₹{r.price}/night (Max {r.guests} guests)
-                </option>
-              ))}
+              {rooms.map((r) => {
+                const isBooked = bookedIds.includes(r.id);
+                return (
+                  <option key={r.id} value={r.id} disabled={isBooked}>
+                    {r.name} — ₹{r.price}/night {isBooked ? "(Booked for these dates)" : `(Max ${r.guests} guests)`}
+                  </option>
+                );
+              })}
             </select>
+            {selectedRoom && bookedIds.includes(selectedRoom.id) && (
+              <p className="text-xs text-red-600 font-medium mt-1">
+                This room is already booked for your selected dates. Please pick another room or date.
+              </p>
+            )}
           </div>
 
           <div>

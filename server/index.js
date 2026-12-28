@@ -82,6 +82,31 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/rooms", (_req, res) => res.json(ROOMS));
 
+app.get("/api/availability", async (req, res) => {
+  const checkIn = String(req.query.checkIn || "");
+  const checkOut = String(req.query.checkOut || "");
+  if (!checkIn || !checkOut || checkOut <= checkIn) {
+    return res.json({ bookedRoomIds: [] });
+  }
+  let overlapping = [];
+  if (useMongo) {
+    overlapping = await BookingModel.find(
+      { status: "Confirmed", checkIn: { $lt: checkOut }, checkOut: { $gt: checkIn } },
+      { roomId: 1 }
+    ).lean();
+  } else {
+    overlapping = readJsonList(BOOKINGS_FILE).filter(
+      (b) => b.status === "Confirmed" && b.checkIn < checkOut && b.checkOut > checkIn
+    );
+  }
+  const counts = {};
+  for (const item of overlapping) {
+    counts[item.roomId] = (counts[item.roomId] || 0) + 1;
+  }
+  const bookedRoomIds = ROOMS.filter((r) => (counts[r.id] || 0) >= r.total).map((r) => r.id);
+  return res.json({ bookedRoomIds });
+});
+
 app.post("/api/bookings", async (req, res) => {
   const { name, email, phone, roomId, checkIn, checkOut } = req.body;
   const guests = Number(req.body.guests);

@@ -12,6 +12,7 @@
   "dependencies": {
     "mongoose": "^9.13.7",
     "nodemailer": "^11.4.1",
+    "pdfkit": "^0.21.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-icons": "^5.5.0",
