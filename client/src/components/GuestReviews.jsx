@@ -203,11 +203,6 @@ const GuestReviews = () => {
       ? start + direction * step
       : Math.max(0, Math.min(max, start + direction * step));
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.scrollLeft = loop > 0 ? ((target % loop) + loop) % loop : target;
-      return;
-    }
-
     el.dataset.animating = "1";
     const duration = 680;
     const startTime = performance.now();

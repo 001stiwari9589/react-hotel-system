@@ -3,7 +3,7 @@ import { useEffect } from "react";
 export default function useAutoScroll(trackRef, count, speed = 40) {
   useEffect(() => {
     const el = trackRef.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el) return;
     const desktop = window.matchMedia("(min-width: 768px)");
     let paused = false;
     let pos = el.scrollLeft;

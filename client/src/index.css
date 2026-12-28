@@ -28,13 +28,17 @@
   border: 1px solid rgba(201, 162, 39, 0.35);
   box-shadow: 0 6px 20px rgba(11, 19, 43, 0.08);
   overflow: hidden;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.5s ease;
   will-change: transform;
 }
 
 .hotel-service-card:hover {
-  transform: translateY(-6px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-8px);
+  border-color: rgba(201, 162, 39, 0.75);
+  box-shadow: 0 22px 42px -10px rgba(11, 19, 43, 0.24),
+    0 8px 20px -4px rgba(201, 162, 39, 0.22);
 }
 
 .hs-desktop-track {
@@ -168,13 +172,17 @@
 }
 
 .review-card-smooth {
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.5s ease;
   will-change: transform;
 }
 
 .review-card-smooth:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-6px);
+  border-color: rgba(201, 162, 39, 0.75);
+  box-shadow: 0 20px 38px -10px rgba(11, 19, 43, 0.22),
+    0 8px 18px -4px rgba(201, 162, 39, 0.2);
 }
 
 .marquee-track::-webkit-scrollbar {
@@ -188,10 +196,10 @@
 /* Hotel Facilities Cards Hover Lift + White Glow Effect */
 .facility-card {
   position: relative;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.38s ease,
-    background-color 0.38s ease;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.5s ease,
+    background-color 0.5s ease;
   will-change: transform;
 }
 
@@ -205,7 +213,7 @@
   filter: blur(6px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.38s ease;
+  transition: opacity 0.5s ease;
   z-index: -1;
 }
 
@@ -213,22 +221,13 @@
   transform: translateY(-8px);
   border-color: rgba(201, 162, 39, 0.75);
   background: linear-gradient(180deg, #ffffff 0%, #fffdf7 100%);
-  box-shadow: 0 18px 34px -8px rgba(11, 19, 43, 0.16),
-    0 10px 22px -4px rgba(255, 255, 255, 0.9),
+  box-shadow: 0 22px 42px -10px rgba(11, 19, 43, 0.22),
+    0 10px 24px -4px rgba(201, 162, 39, 0.22),
     0 0 0 1px rgba(201, 162, 39, 0.3);
 }
 
 .facility-card:hover::after {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-slide,
-  .hotel-service-card,
-  .facility-card,
-  .review-card-smooth {
-    transition: none;
-  }
 }
 
 @media print {

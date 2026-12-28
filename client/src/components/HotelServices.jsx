@@ -120,11 +120,6 @@ function animateScrollOneCard(el, direction, duration = 700) {
 
   if (Math.abs(target - start) < 1) return;
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.scrollLeft = target;
-    return;
-  }
-
   const startTime = performance.now();
   const tick = (now) => {
     const progress = Math.min(1, (now - startTime) / duration);
