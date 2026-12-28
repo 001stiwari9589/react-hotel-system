@@ -81,8 +81,8 @@ const Footer = () => {
               </li>
               <li className="flex items-center gap-2">
                 <FaEnvelope className="text-[#eab308] shrink-0" />
-                <a href="mailto:001STiwari9589@gmail.com" className="hover:text-[#eab308] break-all">
-                  001STiwari9589@gmail.com
+                <a href="mailto:001stiwari9589@gmail.com" className="hover:text-[#eab308] break-all">
+                  001stiwari9589@gmail.com
                 </a>
               </li>
             </ul>

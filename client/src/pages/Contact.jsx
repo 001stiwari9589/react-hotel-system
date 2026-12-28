@@ -114,10 +114,10 @@ const Contact = () => {
               <div>
                 <div className="font-semibold">Email</div>
                 <a
-                  href="mailto:001STiwari9589@gmail.com"
+                  href="mailto:001stiwari9589@gmail.com"
                   className="text-slate-300 hover:text-[#c9a227] break-all"
                 >
-                  001STiwari9589@gmail.com
+                  001stiwari9589@gmail.com
                 </a>
               </div>
             </div>

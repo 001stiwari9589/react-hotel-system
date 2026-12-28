@@ -133,7 +133,7 @@ const Bill = () => {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
-            Thank you for choosing Smart Hotel • 001STiwari9589@gmail.com • 9589018011
+            Thank you for choosing Smart Hotel • 001stiwari9589@gmail.com • 9589018011
           </div>
         </div>
       )}
