@@ -142,7 +142,10 @@ function getCircularDiff(index, active, total) {
 }
 
 const ServiceCard = ({ item, onViewDetails }) => (
-  <article className="hotel-service-card bg-white flex flex-col h-full">
+  <article
+    onClick={() => onViewDetails(item)}
+    className="hotel-service-card bg-white flex flex-col h-full min-h-[415px] md:min-h-[435px] cursor-pointer"
+  >
     <div className="relative aspect-[16/10] overflow-hidden bg-[#0b132b]">
       <img
         src={item.image}
@@ -155,22 +158,26 @@ const ServiceCard = ({ item, onViewDetails }) => (
       </span>
     </div>
 
-    <div className="p-5 flex-1 flex flex-col">
-      <h3 className="font-serif-luxury text-lg font-bold text-[#0b132b] mb-1.5">
+    <div className="p-5 sm:p-6 flex-1 flex flex-col">
+      <h3 className="font-serif-luxury text-lg font-bold text-[#0b132b] mb-2">
         {item.title}
       </h3>
       <p className="text-sm text-slate-600 line-clamp-2 mb-4 flex-1">{item.desc}</p>
 
       <button
         type="button"
-        onClick={() => onViewDetails(item)}
-        className="text-left text-xs font-semibold text-[#a68216] hover:text-[#0b132b] mb-3 cursor-pointer transition-colors"
+        onClick={(e) => {
+          e.stopPropagation();
+          onViewDetails(item);
+        }}
+        className="inline-flex items-center justify-center self-start px-3.5 py-1.5 rounded-full border border-[#c9a227]/60 bg-[#faf8f4] text-xs font-semibold text-[#0b132b] hover:bg-[#0b132b] hover:text-[#eab308] mb-3.5 cursor-pointer transition-colors"
       >
         View Details &amp; Amenities →
       </button>
 
       <Link
         to={`/booking?roomId=${item.roomId}`}
+        onClick={(e) => e.stopPropagation()}
         className="w-full text-center bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] text-sm font-bold py-2.5 rounded-full transition-colors"
       >
         Book Room

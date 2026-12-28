@@ -95,7 +95,10 @@ const ReviewCard = ({ review, onReadMore }) => {
     review.quote.length > 95 ? `${review.quote.slice(0, 95).trim()}...` : review.quote;
 
   return (
-    <article className="review-card-smooth bg-white rounded-2xl p-5 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full min-h-[235px] sm:min-h-[250px] flex flex-col justify-between">
+    <article
+      onClick={() => onReadMore(review)}
+      className="review-card-smooth bg-white rounded-2xl p-5 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full min-h-[260px] sm:min-h-[275px] flex flex-col justify-between cursor-pointer"
+    >
       <div>
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2.5">
@@ -129,8 +132,11 @@ const ReviewCard = ({ review, onReadMore }) => {
 
       <button
         type="button"
-        onClick={() => onReadMore(review)}
-        className="text-left text-xs font-semibold text-[#0b132b] hover:text-[#a68216] cursor-pointer transition-colors"
+        onClick={(e) => {
+          e.stopPropagation();
+          onReadMore(review);
+        }}
+        className="inline-flex items-center self-start px-3 py-1 rounded-full border border-[#c9a227]/50 bg-[#faf8f4] text-xs font-semibold text-[#0b132b] hover:bg-[#0b132b] hover:text-[#eab308] cursor-pointer transition-colors"
       >
         Read Full Review →
       </button>

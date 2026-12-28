@@ -34,11 +34,13 @@
   will-change: transform;
 }
 
-.hotel-service-card:hover {
-  transform: translateY(-8px);
-  border-color: rgba(201, 162, 39, 0.75);
-  box-shadow: 0 22px 42px -10px rgba(11, 19, 43, 0.24),
-    0 8px 20px -4px rgba(201, 162, 39, 0.22);
+@media (hover: hover) and (pointer: fine) {
+  .hotel-service-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(201, 162, 39, 0.75);
+    box-shadow: 0 22px 42px -10px rgba(11, 19, 43, 0.24),
+      0 8px 20px -4px rgba(201, 162, 39, 0.22);
+  }
 }
 
 .hs-desktop-track {
@@ -115,18 +117,18 @@
 /* Mobile Center-Peeking Carousel */
 .mobile-stage {
   position: relative;
-  height: 430px;
+  height: 465px;
   width: 100%;
   overflow: hidden;
 }
 
 .mobile-stage-review {
-  height: 280px;
+  height: 305px;
 }
 
 .mobile-slide {
   position: absolute;
-  top: 12px;
+  top: 16px;
   left: 50%;
   width: 78%;
   margin-left: -39%;
