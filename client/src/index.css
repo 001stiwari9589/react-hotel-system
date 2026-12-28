@@ -115,18 +115,18 @@
 /* Mobile Center-Peeking Carousel */
 .mobile-stage {
   position: relative;
-  height: 410px;
+  height: 430px;
   width: 100%;
   overflow: hidden;
 }
 
 .mobile-stage-review {
-  height: 265px;
+  height: 280px;
 }
 
 .mobile-slide {
   position: absolute;
-  top: 0;
+  top: 12px;
   left: 50%;
   width: 78%;
   margin-left: -39%;
