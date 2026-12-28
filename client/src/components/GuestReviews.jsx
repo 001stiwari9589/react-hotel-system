@@ -258,14 +258,14 @@ const GuestReviews = () => {
             <FaChevronLeft size={14} />
           </button>
 
-          <div ref={trackRef} className="marquee-track lg:snap-none lg:scroll-auto">
+          <div ref={trackRef} className="marquee-track md:snap-none md:scroll-auto">
             {REVIEWS.map((rev) => (
               <div key={rev.id} className="marquee-item flex">
                 <ReviewCard review={rev} onReadMore={setActiveReview} />
               </div>
             ))}
             {REVIEWS.map((rev) => (
-              <div key={`copy-${rev.id}`} className="marquee-item hidden lg:flex" aria-hidden="true">
+              <div key={`copy-${rev.id}`} className="marquee-item flex" aria-hidden="true">
                 <ReviewCard review={rev} onReadMore={setActiveReview} />
               </div>
             ))}

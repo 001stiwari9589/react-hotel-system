@@ -148,9 +148,9 @@ const Home = () => {
             {FACILITIES.map((item) => (
               <div
                 key={item.title}
-                className="flex flex-col items-center text-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-3 sm:p-5 shadow-sm"
+                className="facility-card group flex flex-col items-center text-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-3 sm:p-5 shadow-sm"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-amber-400">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-amber-400 transition-transform duration-300 group-hover:scale-110">
                   {isValidElement(item.icon) ? item.icon : <item.icon />}
                 </span>
                 <h3 className="text-[11px] sm:text-sm font-semibold leading-tight text-black">

@@ -4,7 +4,7 @@ export default function useAutoScroll(trackRef, count, speed = 40) {
   useEffect(() => {
     const el = trackRef.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const laptop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 768px)");
     let paused = false;
     let pos = el.scrollLeft;
     let last = performance.now();
@@ -14,11 +14,13 @@ export default function useAutoScroll(trackRef, count, speed = 40) {
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
       const copy = el.children[count];
-      if (laptop.matches && !paused && copy && el.dataset.animating !== "1") {
+      if (desktop.matches && !paused && copy && el.dataset.animating !== "1") {
         const loop = copy.offsetLeft - el.children[0].offsetLeft;
-        pos -= speed * dt;
-        if (pos <= 0) pos += loop;
-        el.scrollLeft = pos;
+        if (loop > 0) {
+          pos -= speed * dt;
+          if (pos <= 0) pos += loop;
+          el.scrollLeft = pos;
+        }
       } else {
         pos = el.scrollLeft;
       }
