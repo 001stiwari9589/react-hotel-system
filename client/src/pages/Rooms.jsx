@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaCheckCircle, FaUsers } from "react-icons/fa";
-import { ROOM_META } from "../data/roomMeta";
+import { DEFAULT_ROOMS, ROOM_META } from "../data/roomMeta";
 import { API_URL } from "../utils/api";
 
 const Rooms = () => {
@@ -16,8 +16,11 @@ const Rooms = () => {
         if (!res.ok) throw new Error("Failed to load rooms");
         return res.json();
       })
-      .then((data) => setRooms(Array.isArray(data) ? data : []))
-      .catch((err) => setError(err.message || "Could not load rooms"))
+      .then((data) => setRooms(Array.isArray(data) && data.length > 0 ? data : DEFAULT_ROOMS))
+      .catch(() => {
+        setRooms(DEFAULT_ROOMS);
+        setError("");
+      })
       .finally(() => setLoading(false));
   }, []);
 

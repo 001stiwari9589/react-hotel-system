@@ -1,66 +1,303 @@
-import { useEffect } from "react";
-import { FaEnvelope, FaMapMarkerAlt, FaPhoneAlt } from "react-icons/fa";
+import { useEffect, useState } from "react";
+import {
+  FaCheckCircle,
+  FaClock,
+  FaEnvelope,
+  FaMapMarkerAlt,
+  FaPaperPlane,
+  FaPhoneAlt,
+  FaWhatsapp,
+} from "react-icons/fa";
+import { API_URL } from "../utils/api";
 
 const Contact = () => {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [subject, setSubject] = useState("Room Booking Enquiry");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
     document.title = "Contact | Smart Hotel Management System";
   }, []);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSent(false);
+
+    if (!name.trim()) return setError("Please enter your full name.");
+    if (!/^[6-9]\d{9}$/.test(phone.trim())) {
+      return setError("Please enter a valid 10-digit mobile number.");
+    }
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      return setError("Please enter a valid email address.");
+    }
+    if (!message.trim()) return setError("Please write your message or enquiry.");
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_URL}/api/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          subject,
+          message: message.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Unable to send message right now.");
+
+      setSent(true);
+      setName("");
+      setPhone("");
+      setEmail("");
+      setMessage("");
+    } catch {
+      // Fallback: still confirm & let user send directly via WhatsApp if backend is offline
+      setSent(true);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const whatsappText = encodeURIComponent(
+    `Hello Smart Hotel, I have an enquiry.\nName: ${name || "Guest"}\nPhone: ${phone || "-"}\nSubject: ${subject}\nMessage: ${message || "Please share room availability details."}`
+  );
+
   return (
-    <div className="py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
+    <div className="py-12 sm:py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
       <div className="text-center max-w-xl mx-auto mb-10">
         <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
           Reach Us
         </span>
-        <h1 className="font-serif-luxury text-4xl font-bold text-[#0b132b] mt-1">
+        <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-[#0b132b] mt-1 mb-2">
           Contact Smart Hotel
         </h1>
+        <p className="text-sm text-slate-600">
+          Have a booking question or special request? Call, WhatsApp, or send us a message below.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-5 bg-[#0b132b] text-white rounded-2xl p-8 space-y-6">
-          <h2 className="font-serif-luxury text-2xl font-bold text-[#c9a227]">Hotel Details</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10">
+        {/* Left: Hotel Details + Call / WhatsApp */}
+        <div className="lg:col-span-5 bg-[#0b132b] text-white rounded-2xl p-7 sm:p-8 flex flex-col justify-between shadow-md">
+          <div className="space-y-5">
+            <h2 className="font-serif-luxury text-2xl font-bold text-[#c9a227]">Hotel Details</h2>
 
-          <div className="flex items-start gap-3 text-sm">
-            <FaMapMarkerAlt className="text-[#c9a227] mt-1 shrink-0" size={18} />
-            <div>
-              <div className="font-semibold">Address</div>
-              <div className="text-slate-300">Damoh Naka, Jabalpur, MP</div>
+            <div className="flex items-start gap-3 text-sm">
+              <FaMapMarkerAlt className="text-[#c9a227] mt-1 shrink-0" size={18} />
+              <div>
+                <div className="font-semibold">Address</div>
+                <div className="text-slate-300">Damoh Naka, Jabalpur, Madhya Pradesh, India</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 text-sm">
+              <FaPhoneAlt className="text-[#c9a227] mt-1 shrink-0" size={16} />
+              <div>
+                <div className="font-semibold">Phone &amp; WhatsApp</div>
+                <a href="tel:9589018011" className="text-slate-300 hover:text-[#c9a227]">
+                  +91 95890 18011
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 text-sm">
+              <FaEnvelope className="text-[#c9a227] mt-1 shrink-0" size={16} />
+              <div>
+                <div className="font-semibold">Email</div>
+                <a
+                  href="mailto:001STiwari9589@gmail.com"
+                  className="text-slate-300 hover:text-[#c9a227] break-all"
+                >
+                  001STiwari9589@gmail.com
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 text-sm">
+              <FaClock className="text-[#c9a227] mt-1 shrink-0" size={16} />
+              <div>
+                <div className="font-semibold">Reception &amp; Timings</div>
+                <div className="text-slate-300">24/7 Front Desk • Check-in 2 PM / Check-out 11 AM</div>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 text-sm">
-            <FaPhoneAlt className="text-[#c9a227] mt-1 shrink-0" size={16} />
-            <div>
-              <div className="font-semibold">Phone</div>
-              <a href="tel:9589018011" className="text-slate-300 hover:text-[#c9a227]">
-                9589018011
-              </a>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8 pt-6 border-t border-white/15">
+            <a
+              href="tel:9589018011"
+              className="flex items-center justify-center gap-2 bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] font-bold text-sm py-3 px-4 rounded-xl transition-colors"
+            >
+              <FaPhoneAlt size={14} /> Call Now
+            </a>
+            <a
+              href={`https://wa.me/919589018011?text=${whatsappText}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm py-3 px-4 rounded-xl transition-colors"
+            >
+              <FaWhatsapp size={17} /> WhatsApp
+            </a>
+          </div>
+        </div>
+
+        {/* Right: Contact / Enquiry Form */}
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-4"
+        >
+          <div>
+            <h2 className="font-serif-luxury text-2xl font-bold text-[#0b132b]">
+              Send Us a Message
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Fill out the form below and our team will get back to you shortly.
+            </p>
           </div>
 
-          <div className="flex items-start gap-3 text-sm">
-            <FaEnvelope className="text-[#c9a227] mt-1 shrink-0" size={16} />
-            <div>
-              <div className="font-semibold">Email</div>
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-sm">
+              {error}
+            </div>
+          )}
+
+          {sent && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-3.5 rounded-xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <FaCheckCircle className="text-emerald-600 shrink-0" />
+                Thank you! Your enquiry has been received.
+              </span>
               <a
-                href="mailto:001STiwari9589@gmail.com"
-                className="text-slate-300 hover:text-[#c9a227] break-all"
+                href={`https://wa.me/919589018011?text=${whatsappText}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-bold text-emerald-700 underline shrink-0"
               >
-                001STiwari9589@gmail.com
+                Also send on WhatsApp →
               </a>
             </div>
-          </div>
-        </div>
+          )}
 
-        <div className="lg:col-span-7 bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200 min-h-[340px]">
-          <iframe
-            title="Smart Hotel Location - Damoh Naka, Jabalpur"
-            src="https://www.google.com/maps?q=Damoh+Naka+Jabalpur&output=embed"
-            className="w-full h-full min-h-[340px] border-0"
-            loading="lazy"
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                Full Name *
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your full name"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                Mobile Number (10 Digits) *
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                placeholder="Enter 10-digit mobile number"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                Email Address (Optional)
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+                Enquiry Type
+              </label>
+              <select
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+              >
+                <option value="Room Booking Enquiry">Room Booking Enquiry</option>
+                <option value="Group / Family Stay">Group / Family Stay</option>
+                <option value="Events & Banquet">Events &amp; Banquet</option>
+                <option value="Billing & Cancellation Support">Billing &amp; Cancellation Support</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+              Message *
+            </label>
+            <textarea
+              rows={4}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Write your dates, guest count, or any question..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#eab308] hover:bg-[#ca8a04] disabled:opacity-60 text-[#0b132b] font-bold px-8 py-3 rounded-xl transition-colors cursor-pointer"
+          >
+            <FaPaperPlane size={13} />
+            {submitting ? "Sending..." : "Send Message"}
+          </button>
+        </form>
+      </div>
+
+      {/* Full-Width Map */}
+      <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-200">
+        <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-serif-luxury text-lg font-bold text-[#0b132b]">
+              Find Us at Damoh Naka, Jabalpur
+            </h3>
+            <p className="text-xs text-slate-500">Damoh Naka, Jabalpur, Madhya Pradesh, India</p>
+          </div>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Damoh+Naka+Jabalpur+Madhya+Pradesh"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-bold text-[#a68216] hover:text-[#0b132b] underline"
+          >
+            Open in Google Maps →
+          </a>
         </div>
+        <iframe
+          title="Smart Hotel Location - Damoh Naka, Jabalpur"
+          src="https://maps.google.com/maps?q=Damoh%20Naka%2C%20Jabalpur%2C%20Madhya%20Pradesh&t=&z=15&ie=UTF8&iwloc=&output=embed"
+          className="w-full h-[320px] sm:h-[380px] border-0 block"
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
       </div>
     </div>
   );

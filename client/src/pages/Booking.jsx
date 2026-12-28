@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL } from "../utils/api";
+import { DEFAULT_ROOMS } from "../data/roomMeta";
 
 const EXTRA_GUEST_FEE = 400;
 const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -31,17 +32,25 @@ const Booking = () => {
   useEffect(() => {
     document.title = "Book Room | Smart Hotel Management System";
     fetch(`${API_URL}/api/rooms`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error("Server error");
+        return r.json();
+      })
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setRooms(data);
-          const paramId = searchParams.get("roomId");
-          if (paramId && data.some((rm) => rm.id === paramId)) {
-            setRoomId(paramId);
-          }
+        const list = Array.isArray(data) && data.length > 0 ? data : DEFAULT_ROOMS;
+        setRooms(list);
+        const paramId = searchParams.get("roomId");
+        if (paramId && list.some((rm) => rm.id === paramId)) {
+          setRoomId(paramId);
         }
       })
-      .catch(() => setError("Unable to load rooms from the server."));
+      .catch(() => {
+        setRooms(DEFAULT_ROOMS);
+        const paramId = searchParams.get("roomId");
+        if (paramId && DEFAULT_ROOMS.some((rm) => rm.id === paramId)) {
+          setRoomId(paramId);
+        }
+      });
   }, [searchParams]);
 
   const selectedRoom = useMemo(

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -6,32 +7,78 @@ import mongoose from "mongoose";
 import { ROOMS } from "./rooms.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.join(__dirname, "data");
+const BOOKINGS_FILE = path.join(DATA_DIR, "bookings.json");
+const CONTACTS_FILE = path.join(DATA_DIR, "contacts.json");
 
-await mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/smarthotel");
+let useMongo = false;
+let BookingModel = null;
+let ContactModel = null;
 
-const Booking = mongoose.model(
-  "Booking",
-  new mongoose.Schema({
-    code: String,
-    name: String,
-    email: String,
-    phone: String,
-    roomId: String,
-    roomName: String,
-    checkIn: String,
-    checkOut: String,
-    guests: Number,
-    nights: Number,
-    total: Number,
-    status: { type: String, default: "Confirmed" },
-  })
-);
+try {
+  await mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/smarthotel", {
+    serverSelectionTimeoutMS: 2500,
+  });
+  useMongo = true;
+  BookingModel = mongoose.model(
+    "Booking",
+    new mongoose.Schema({
+      code: String,
+      name: String,
+      email: String,
+      phone: String,
+      roomId: String,
+      roomName: String,
+      checkIn: String,
+      checkOut: String,
+      guests: Number,
+      nights: Number,
+      total: Number,
+      status: { type: String, default: "Confirmed" },
+      createdAt: { type: Date, default: Date.now },
+    })
+  );
+  ContactModel = mongoose.model(
+    "Contact",
+    new mongoose.Schema({
+      name: String,
+      phone: String,
+      email: String,
+      subject: String,
+      message: String,
+      createdAt: { type: Date, default: Date.now },
+    })
+  );
+  console.log("Connected to MongoDB");
+} catch {
+  console.log("MongoDB not reachable — running with local JSON fallback in server/data/");
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+function readJsonList(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return [];
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeJsonList(filePath, list) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
+}
 
 const app = express();
 app.use(cors(), express.json());
 
 const bad = (res, msg) => res.status(400).json({ error: msg });
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, storage: useMongo ? "mongodb" : "json" });
+});
 
 app.get("/api/rooms", (_req, res) => res.json(ROOMS));
 
@@ -52,12 +99,25 @@ app.post("/api/bookings", async (req, res) => {
     return bad(res, "Invalid guest count for the selected room.");
   }
 
-  const overlap = await Booking.countDocuments({
-    roomId,
-    status: "Confirmed",
-    checkIn: { $lt: checkOut },
-    checkOut: { $gt: checkIn },
-  });
+  let overlap = 0;
+  if (useMongo) {
+    overlap = await BookingModel.countDocuments({
+      roomId,
+      status: "Confirmed",
+      checkIn: { $lt: checkOut },
+      checkOut: { $gt: checkIn },
+    });
+  } else {
+    const all = readJsonList(BOOKINGS_FILE);
+    overlap = all.filter(
+      (b) =>
+        b.roomId === roomId &&
+        b.status === "Confirmed" &&
+        b.checkIn < checkOut &&
+        b.checkOut > checkIn
+    ).length;
+  }
+
   if (overlap >= room.total) {
     return bad(res, "No rooms available for the selected dates.");
   }
@@ -65,7 +125,7 @@ app.post("/api/bookings", async (req, res) => {
   const extraGuestPerNight = Math.max(0, guests - 1) * 400;
   const total = (room.price + extraGuestPerNight) * nights;
 
-  const booking = await Booking.create({
+  const payload = {
     code: "SH" + Date.now().toString(36).toUpperCase(),
     name: name.trim(),
     email: email.trim(),
@@ -77,26 +137,88 @@ app.post("/api/bookings", async (req, res) => {
     guests,
     nights,
     total,
-  });
-  res.status(201).json(booking);
+    status: "Confirmed",
+  };
+
+  if (useMongo) {
+    const booking = await BookingModel.create(payload);
+    return res.status(201).json(booking);
+  }
+
+  const all = readJsonList(BOOKINGS_FILE);
+  const booking = { ...payload, createdAt: new Date().toISOString() };
+  all.push(booking);
+  writeJsonList(BOOKINGS_FILE, all);
+  return res.status(201).json(booking);
 });
 
 app.get("/api/bookings/:code", async (req, res) => {
-  const b = await Booking.findOne({ code: req.params.code, phone: req.query.phone });
-  b ? res.json(b) : res.status(404).json({ error: "Booking not found." });
+  if (useMongo) {
+    const b = await BookingModel.findOne({ code: req.params.code, phone: req.query.phone });
+    return b ? res.json(b) : res.status(404).json({ error: "Booking not found." });
+  }
+  const all = readJsonList(BOOKINGS_FILE);
+  const b = all.find(
+    (item) => item.code === req.params.code && item.phone === String(req.query.phone || "")
+  );
+  return b ? res.json(b) : res.status(404).json({ error: "Booking not found." });
 });
 
 app.patch("/api/bookings/:code/cancel", async (req, res) => {
-  const b = await Booking.findOneAndUpdate(
-    { code: req.params.code, phone: String(req.body.phone), checkIn: { $gt: today() } },
-    { status: "Cancelled" },
-    { new: true }
+  if (useMongo) {
+    const b = await BookingModel.findOneAndUpdate(
+      { code: req.params.code, phone: String(req.body.phone), checkIn: { $gt: today() } },
+      { status: "Cancelled" },
+      { new: true }
+    );
+    return b ? res.json(b) : bad(res, "Booking cannot be cancelled.");
+  }
+  const all = readJsonList(BOOKINGS_FILE);
+  const idx = all.findIndex(
+    (item) =>
+      item.code === req.params.code &&
+      item.phone === String(req.body.phone || "") &&
+      item.checkIn > today()
   );
-  b ? res.json(b) : bad(res, "Booking cannot be cancelled.");
+  if (idx === -1) return bad(res, "Booking cannot be cancelled.");
+  all[idx].status = "Cancelled";
+  writeJsonList(BOOKINGS_FILE, all);
+  return res.json(all[idx]);
+});
+
+app.post("/api/contact", async (req, res) => {
+  const { name, phone, email, subject, message } = req.body || {};
+  if (!name?.trim()) return bad(res, "Please enter your name.");
+  if (!/^[6-9]\d{9}$/.test(String(phone || "").trim())) {
+    return bad(res, "Please enter a valid 10-digit mobile number.");
+  }
+  if (email?.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+    return bad(res, "Please enter a valid email address.");
+  }
+  if (!message?.trim()) return bad(res, "Please enter your message.");
+
+  const entry = {
+    name: name.trim(),
+    phone: String(phone).trim(),
+    email: String(email || "").trim(),
+    subject: String(subject || "General Enquiry").trim(),
+    message: message.trim(),
+  };
+
+  if (useMongo) {
+    const saved = await ContactModel.create(entry);
+    return res.status(201).json({ ok: true, id: saved._id });
+  }
+
+  const all = readJsonList(CONTACTS_FILE);
+  all.push({ ...entry, id: Date.now().toString(36), createdAt: new Date().toISOString() });
+  writeJsonList(CONTACTS_FILE, all);
+  return res.status(201).json({ ok: true });
 });
 
 const dist = path.join(__dirname, "../client/dist");
 app.use(express.static(dist));
 app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(dist, "index.html")));
 
-app.listen(5000, () => console.log("Server: http://localhost:5000"));
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server: http://localhost:${PORT}`));
