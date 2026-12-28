@@ -95,7 +95,7 @@ const ReviewCard = ({ review, onReadMore }) => {
     review.quote.length > 95 ? `${review.quote.slice(0, 95).trim()}...` : review.quote;
 
   return (
-    <article className="review-card-smooth bg-white rounded-2xl p-4 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full flex flex-col justify-between">
+    <article className="review-card-smooth bg-white rounded-2xl p-5 sm:p-6 border border-[#c9a227]/30 shadow-sm w-full min-h-[235px] sm:min-h-[250px] flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <div className="flex items-center gap-2.5">
@@ -243,7 +243,7 @@ const GuestReviews = () => {
   const nextMobile = () => setMobileIdx((i) => (i + 1) % REVIEWS.length);
 
   return (
-    <section className="pt-8 pb-3 sm:py-14 bg-[#faf8f4]">
+    <section className="pt-8 pb-8 sm:py-14 bg-[#faf8f4]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">

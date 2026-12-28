@@ -15,7 +15,7 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [rooms, setRooms] = useState([]);
+  const [rooms, setRooms] = useState(DEFAULT_ROOMS);
   const [roomId, setRoomId] = useState(searchParams.get("roomId") || "");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

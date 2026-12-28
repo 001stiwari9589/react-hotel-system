@@ -133,7 +133,7 @@ const Home = () => {
       <GuestReviews />
 
       {/* Hotel Facilities Section */}
-      <section className="pt-4 pb-8 sm:py-14 bg-white border-t border-slate-200">
+      <section className="pt-10 pb-8 sm:py-14 bg-white border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
             <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
