@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { FaCrown, FaEnvelope, FaFacebookF, FaInstagram, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
+import { FaEnvelope, FaFacebookF, FaInstagram, FaMapMarkerAlt, FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
+import BrandLogo from "./BrandLogo";
 
 const Footer = () => {
   return (
@@ -7,14 +8,9 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10">
           <div>
-            <div className="flex items-center gap-2 text-white mb-3">
-              <span className="w-9 h-9 rounded-full bg-[#c9a227] text-[#0b132b] flex items-center justify-center">
-                <FaCrown size={15} />
-              </span>
-              <span className="font-serif-luxury text-xl font-bold">
-                Smart<span className="text-[#c9a227]">Hotel</span>
-              </span>
-            </div>
+            <Link to="/" className="inline-block mb-3">
+              <BrandLogo variant="dark" className="h-11 w-auto" />
+            </Link>
             <p className="text-sm text-slate-400 leading-relaxed mb-4">
               Comfortable AC, Deluxe, Family, and Luxury rooms at Damoh Naka, Jabalpur with instant online booking and transparent tariffs.
             </p>
