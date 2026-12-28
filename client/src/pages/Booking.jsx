@@ -115,7 +115,9 @@ const Booking = () => {
         setError(data.error || "Booking failed. Please try again.");
         return;
       }
-      navigate(`/bill/${data.code}?phone=${encodeURIComponent(data.phone)}`);
+      navigate(`/bill/${data.code}?phone=${encodeURIComponent(data.phone)}`, {
+        state: { booking: data },
+      });
     } catch {
       setError("Unable to connect to the server.");
     } finally {

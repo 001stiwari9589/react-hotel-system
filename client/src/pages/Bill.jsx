@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { FaPrint, FaTimesCircle } from "react-icons/fa";
 import { API_URL } from "../utils/api";
 
 const Bill = () => {
   const { code } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const phone = searchParams.get("phone") || "";
+  const initialBooking = location.state?.booking || null;
 
-  const [booking, setBooking] = useState(null);
-  const [loading, setLoading] = useState(Boolean(code && phone));
+  const [booking, setBooking] = useState(initialBooking);
+  const [loading, setLoading] = useState(!initialBooking && Boolean(code && phone));
   const [error, setError] = useState(
     !code || !phone ? "Booking code and mobile number are required." : ""
   );
@@ -19,24 +21,32 @@ const Bill = () => {
     document.title = `Invoice ${code || ""} | Smart Hotel Management System`;
     if (!code || !phone) return;
 
-    fetch(`${API_URL}/api/bookings/${encodeURIComponent(code)}?phone=${encodeURIComponent(phone)}`)
+    fetch(`${API_URL}/api/booking?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`)
       .then(async (res) => {
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error("Unable to fetch invoice from server.");
+        }
         if (!res.ok) throw new Error(data.error || "Booking not found.");
         setBooking(data);
       })
-      .catch((err) => setError(err.message))
+      .catch((err) => {
+        if (!initialBooking) setError(err.message);
+      })
       .finally(() => setLoading(false));
-  }, [code, phone]);
+  }, [code, phone, initialBooking]);
 
   const handleCancel = async () => {
     setCancelling(true);
     setError("");
     try {
-      const res = await fetch(`${API_URL}/api/bookings/${encodeURIComponent(code)}/cancel`, {
+      const res = await fetch(`${API_URL}/api/booking-cancel`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ code, phone }),
       });
       const data = await res.json();
       if (!res.ok) {

@@ -152,6 +152,39 @@ app.post("/api/bookings", async (req, res) => {
   return res.status(201).json(booking);
 });
 
+app.get("/api/booking", async (req, res) => {
+  const code = String(req.query.code || "");
+  const phone = String(req.query.phone || "");
+  if (useMongo) {
+    const b = await BookingModel.findOne({ code, phone });
+    return b ? res.json(b) : res.status(404).json({ error: "Booking not found." });
+  }
+  const all = readJsonList(BOOKINGS_FILE);
+  const b = all.find((item) => item.code === code && item.phone === phone);
+  return b ? res.json(b) : res.status(404).json({ error: "Booking not found." });
+});
+
+app.patch("/api/booking-cancel", async (req, res) => {
+  const code = String(req.body?.code || "");
+  const phone = String(req.body?.phone || "");
+  if (useMongo) {
+    const b = await BookingModel.findOneAndUpdate(
+      { code, phone, checkIn: { $gt: today() } },
+      { status: "Cancelled" },
+      { new: true }
+    );
+    return b ? res.json(b) : bad(res, "Booking cannot be cancelled.");
+  }
+  const all = readJsonList(BOOKINGS_FILE);
+  const idx = all.findIndex(
+    (item) => item.code === code && item.phone === phone && item.checkIn > today()
+  );
+  if (idx === -1) return bad(res, "Booking cannot be cancelled.");
+  all[idx].status = "Cancelled";
+  writeJsonList(BOOKINGS_FILE, all);
+  return res.json(all[idx]);
+});
+
 app.get("/api/bookings/:code", async (req, res) => {
   if (useMongo) {
     const b = await BookingModel.findOne({ code: req.params.code, phone: req.query.phone });
