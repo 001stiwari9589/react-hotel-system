@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-export default function useAutoScroll(trackRef, count, speed = 40) {
+export default function useAutoScroll(trackRef, count, speed = 40, forcePause = false) {
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
@@ -14,7 +14,7 @@ export default function useAutoScroll(trackRef, count, speed = 40) {
       const dt = Math.min(now - last, 50) / 1000;
       last = now;
       const copy = el.children[count];
-      if (desktop.matches && !paused && copy && el.dataset.animating !== "1") {
+      if (desktop.matches && !paused && !forcePause && copy && el.dataset.animating !== "1") {
         const loop = copy.offsetLeft - el.children[0].offsetLeft;
         if (loop > 0) {
           pos -= speed * dt;
@@ -43,5 +43,5 @@ export default function useAutoScroll(trackRef, count, speed = 40) {
       area.removeEventListener("focusin", stop);
       area.removeEventListener("focusout", start);
     };
-  }, [trackRef, count, speed]);
+  }, [trackRef, count, speed, forcePause]);
 }
