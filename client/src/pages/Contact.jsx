@@ -9,6 +9,14 @@ import {
   FaWhatsapp,
 } from "react-icons/fa";
 import { API_URL } from "../utils/api";
+import {
+  sanitizeEmail,
+  sanitizeName,
+  sanitizePhone,
+  validateEmail,
+  validateName,
+  validatePhone,
+} from "../utils/validation";
 
 const Contact = () => {
   const [name, setName] = useState("");
@@ -16,7 +24,8 @@ const Contact = () => {
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("Room Booking Enquiry");
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [serverError, setServerError] = useState("");
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -24,19 +33,36 @@ const Contact = () => {
     document.title = "Contact | Smart Hotel Management System";
   }, []);
 
+  const clearFieldError = (key) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setServerError("");
     setSent(false);
 
-    if (!name.trim()) return setError("Please enter your full name.");
-    if (!/^[6-9]\d{9}$/.test(phone.trim())) {
-      return setError("Please enter a valid 10-digit mobile number.");
+    const errors = {};
+    const nameErr = validateName(name);
+    if (nameErr) errors.name = nameErr;
+
+    const phoneErr = validatePhone(phone);
+    if (phoneErr) errors.phone = phoneErr;
+
+    const emailErr = validateEmail(email, { required: false });
+    if (emailErr) errors.email = emailErr;
+
+    if (!message.trim() || message.trim().length < 5) {
+      errors.message = "Please enter your message (at least 5 characters).";
     }
-    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) {
-      return setError("Please enter a valid email address.");
-    }
-    if (!message.trim()) return setError("Please write your message or enquiry.");
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setSubmitting(true);
     try {
@@ -59,9 +85,8 @@ const Contact = () => {
       setPhone("");
       setEmail("");
       setMessage("");
-    } catch {
-      // Fallback: still confirm & let user send directly via WhatsApp if backend is offline
-      setSent(true);
+    } catch (err) {
+      setServerError(err.message || "Unable to send message right now.");
     } finally {
       setSubmitting(false);
     }
@@ -70,6 +95,11 @@ const Contact = () => {
   const whatsappText = encodeURIComponent(
     `Hello Smart Hotel, I have an enquiry.\nName: ${name || "Guest"}\nPhone: ${phone || "-"}\nSubject: ${subject}\nMessage: ${message || "Please share room availability details."}`
   );
+
+  const inputBorder = (key) =>
+    fieldErrors[key]
+      ? "border-red-500 focus:ring-red-400 bg-red-50/30"
+      : "border-slate-300 focus:ring-[#eab308]";
 
   return (
     <div className="py-12 sm:py-14 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
@@ -164,9 +194,9 @@ const Contact = () => {
             </p>
           </div>
 
-          {error && (
+          {serverError && (
             <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-xl text-sm">
-              {error}
+              {serverError}
             </div>
           )}
 
@@ -195,10 +225,16 @@ const Contact = () => {
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+                onChange={(e) => {
+                  setName(sanitizeName(e.target.value));
+                  clearFieldError("name");
+                }}
+                placeholder="Letters only (e.g. Rahul Sharma)"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("name")}`}
               />
+              {fieldErrors.name && (
+                <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.name}</p>
+              )}
             </div>
 
             <div>
@@ -210,10 +246,16 @@ const Contact = () => {
                 inputMode="numeric"
                 maxLength={10}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                placeholder="Enter 10-digit mobile number"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+                onChange={(e) => {
+                  setPhone(sanitizePhone(e.target.value));
+                  clearFieldError("phone");
+                }}
+                placeholder="10-digit mobile number"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("phone")}`}
               />
+              {fieldErrors.phone && (
+                <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.phone}</p>
+              )}
             </div>
           </div>
 
@@ -225,10 +267,16 @@ const Contact = () => {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+                onChange={(e) => {
+                  setEmail(sanitizeEmail(e.target.value));
+                  clearFieldError("email");
+                }}
+                placeholder="you@gmail.com"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("email")}`}
               />
+              {fieldErrors.email && (
+                <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.email}</p>
+              )}
             </div>
 
             <div>
@@ -255,10 +303,16 @@ const Contact = () => {
             <textarea
               rows={4}
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                clearFieldError("message");
+              }}
               placeholder="Write your dates, guest count, or any question..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#eab308]"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("message")}`}
             />
+            {fieldErrors.message && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.message}</p>
+            )}
           </div>
 
           <button

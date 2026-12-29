@@ -2,57 +2,82 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaSearch } from "react-icons/fa";
 import { API_URL } from "../utils/api";
+import { sanitizeBookingCode, sanitizePhone, validatePhone } from "../utils/validation";
 
 const MyBooking = () => {
   const navigate = useNavigate();
   const [code, setCode] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [serverError, setServerError] = useState("");
 
   useEffect(() => {
     document.title = "My Booking | Smart Hotel Management System";
   }, []);
 
+  const clearFieldError = (key) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    if (!code.trim() || !/^[6-9]\d{9}$/.test(phone.trim())) {
-      setError("Please enter your Booking ID and a valid 10-digit mobile number.");
-      return;
+    setServerError("");
+
+    const errors = {};
+    const cleanCode = sanitizeBookingCode(code);
+    const cleanPhone = sanitizePhone(phone);
+
+    if (!cleanCode || cleanCode.length < 4) {
+      errors.code = "Please enter a valid Booking ID (e.g. SHMY7ITJ3F).";
     }
+    const phoneErr = validatePhone(cleanPhone);
+    if (phoneErr) errors.phone = phoneErr;
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
     setLoading(true);
     try {
-      const cleanCode = code.trim().toUpperCase();
-      const cleanPhone = phone.trim();
       const res = await fetch(
-        `${API_URL}/api/bookings/${encodeURIComponent(cleanCode)}?phone=${encodeURIComponent(cleanPhone)}`
+        `${API_URL}/api/booking?code=${encodeURIComponent(cleanCode)}&phone=${encodeURIComponent(cleanPhone)}`
       );
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Booking not found.");
+        setServerError(data.error || "Booking not found.");
         return;
       }
-      navigate(`/bill/${encodeURIComponent(cleanCode)}?phone=${encodeURIComponent(cleanPhone)}`);
+      navigate(`/bill/${encodeURIComponent(cleanCode)}?phone=${encodeURIComponent(cleanPhone)}`, {
+        state: { booking: data },
+      });
     } catch {
-      setError("Unable to connect to the server.");
+      setServerError("Unable to connect to the server.");
     } finally {
       setLoading(false);
     }
   };
 
+  const inputBorder = (key) =>
+    fieldErrors[key]
+      ? "border-red-500 focus:ring-red-400 bg-red-50/30"
+      : "border-slate-300 focus:ring-[#c9a227]";
+
   return (
-    <div className="py-16 max-w-lg mx-auto px-4 sm:px-6 min-h-[75vh]">
+    <div className="py-12 sm:py-16 max-w-lg mx-auto px-4 sm:px-6 min-h-[75vh]">
       <div className="text-center mb-8">
         <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
           Check Status
         </span>
-        <h1 className="font-serif-luxury text-4xl font-bold text-[#0b132b] mt-1">
+        <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-[#0b132b] mt-1">
           My Booking
         </h1>
         <p className="text-sm text-slate-600 mt-2">
-          Apni Booking ID aur mobile number se bill dekhein ya booking cancel karein.
+          View your digital invoice or cancel your booking using your Booking ID and mobile number.
         </p>
       </div>
 
@@ -61,39 +86,52 @@ const MyBooking = () => {
         noValidate
         className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-4"
       >
-        {error && (
+        {serverError && (
           <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5 rounded-xl">
-            {error}
+            {serverError}
           </div>
         )}
 
         <div>
           <label htmlFor="mb-code" className="block text-xs font-semibold uppercase text-slate-600 mb-1">
-            Enter Booking ID
+            Enter Booking ID *
           </label>
           <input
             id="mb-code"
             type="text"
-            placeholder="Enter Booking ID (e.g. SHM123ABC)"
+            placeholder="e.g. SHMY7ITJ3F"
             value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+            onChange={(e) => {
+              setCode(sanitizeBookingCode(e.target.value));
+              clearFieldError("code");
+            }}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("code")}`}
           />
+          {fieldErrors.code && (
+            <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.code}</p>
+          )}
         </div>
 
         <div>
           <label htmlFor="mb-phone" className="block text-xs font-semibold uppercase text-slate-600 mb-1">
-            Enter Mobile Number (10 digits)
+            Enter Mobile Number (10 digits) *
           </label>
           <input
             id="mb-phone"
             type="tel"
+            inputMode="numeric"
             maxLength={10}
-            placeholder="Enter 10-digit mobile number"
+            placeholder="10-digit mobile number"
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+            onChange={(e) => {
+              setPhone(sanitizePhone(e.target.value));
+              clearFieldError("phone");
+            }}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("phone")}`}
           />
+          {fieldErrors.phone && (
+            <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.phone}</p>
+          )}
         </div>
 
         <button

@@ -2,6 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_URL } from "../utils/api";
 import { DEFAULT_ROOMS } from "../data/roomMeta";
+import {
+  sanitizeEmail,
+  sanitizeName,
+  sanitizePhone,
+  validateEmail,
+  validateName,
+  validatePhone,
+} from "../utils/validation";
 
 const EXTRA_GUEST_FEE = 400;
 const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -27,8 +35,18 @@ const Booking = () => {
   const [guests, setGuests] = useState(1);
 
   const [bookedIds, setBookedIds] = useState([]);
-  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const clearFieldError = (key) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   useEffect(() => {
     document.title = "Book Room | Smart Hotel Management System";
@@ -83,6 +101,7 @@ const Booking = () => {
 
   const handleRoomChange = (nextId) => {
     setRoomId(nextId);
+    clearFieldError("roomId");
     const nextRoom = rooms.find((r) => r.id === nextId);
     if (nextRoom && guests > nextRoom.guests) {
       setGuests(nextRoom.guests);
@@ -91,25 +110,62 @@ const Booking = () => {
 
   const handleCheckInChange = (val) => {
     setCheckIn(val);
+    clearFieldError("checkIn");
     if (checkOut <= val) {
       setCheckOut(addDays(val, 1));
+      clearFieldError("checkOut");
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setServerError("");
 
-    if (!selectedRoom) return setError("Please select a room.");
-    if (bookedIds.includes(selectedRoom.id)) {
-      return setError(`${selectedRoom.name} is already booked for ${checkIn} to ${checkOut}. Please choose another room or different dates.`);
+    const errors = {};
+    if (!selectedRoom) {
+      errors.roomId = "Please select a room.";
+    } else if (bookedIds.includes(selectedRoom.id)) {
+      errors.roomId = `${selectedRoom.name} is already booked for these dates. Choose another room or date.`;
     }
-    if (!name.trim()) return setError("Please enter your full name.");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Please enter a valid email address.");
-    if (!/^[6-9]\d{9}$/.test(phone.trim())) return setError("Please enter a valid 10-digit mobile number.");
-    if (checkIn < minToday || nights < 1) return setError("Check-out date must be after check-in date.");
-    if (guests < 1 || guests > selectedRoom.guests) {
-      return setError(`${selectedRoom.name} allows a maximum of ${selectedRoom.guests} guests.`);
+
+    if (selectedRoom && (guests < 1 || guests > selectedRoom.guests)) {
+      errors.guests = `${selectedRoom.name} allows up to ${selectedRoom.guests} guests.`;
+    }
+
+    if (!checkIn || checkIn < minToday) {
+      errors.checkIn = "Check-in date cannot be in the past.";
+    }
+    if (!checkOut || nights < 1) {
+      errors.checkOut = "Check-out date must be after check-in date.";
+    }
+
+    const nameErr = validateName(name);
+    if (nameErr) errors.name = nameErr;
+
+    const emailErr = validateEmail(email, { required: true });
+    if (emailErr) errors.email = emailErr;
+
+    const phoneErr = validatePhone(phone);
+    if (phoneErr) errors.phone = phoneErr;
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      const firstKey = Object.keys(errors)[0];
+      const fieldIdMap = {
+        roomId: "bk-room",
+        guests: "bk-guests",
+        checkIn: "bk-ci",
+        checkOut: "bk-co",
+        name: "bk-name",
+        email: "bk-email",
+        phone: "bk-phone",
+      };
+      const el = document.getElementById(fieldIdMap[firstKey]);
+      if (el) {
+        el.focus();
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
     }
 
     setSubmitting(true);
@@ -129,28 +185,32 @@ const Booking = () => {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Booking failed. Please try again.");
+        setServerError(data.error || "Booking failed. Please try again.");
         return;
       }
       navigate(`/bill/${data.code}?phone=${encodeURIComponent(data.phone)}`, {
         state: { booking: data },
       });
     } catch {
-      setError("Unable to connect to the server.");
+      setServerError("Unable to connect to the server.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const maxGuestsAllowed = selectedRoom ? selectedRoom.guests : 4;
+  const inputBorder = (key) =>
+    fieldErrors[key]
+      ? "border-red-500 focus:ring-red-400 bg-red-50/30"
+      : "border-slate-300 focus:ring-[#c9a227]";
 
   return (
-    <div className="py-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
+    <div className="py-10 sm:py-12 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[75vh]">
       <div className="text-center mb-8">
         <span className="text-xs font-bold uppercase tracking-widest text-[#a68216]">
           Instant Reservation
         </span>
-        <h1 className="font-serif-luxury text-4xl font-bold text-[#0b132b] mt-1">
+        <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-[#0b132b] mt-1">
           Book Your Room
         </h1>
       </div>
@@ -158,11 +218,11 @@ const Booking = () => {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-5"
+        className="bg-white rounded-2xl p-5 sm:p-8 shadow-sm border border-slate-200 space-y-5"
       >
-        {error && (
+        {serverError && (
           <div className="bg-red-50 border border-red-300 text-red-700 text-sm px-4 py-3 rounded-xl font-medium">
-            {error}
+            {serverError}
           </div>
         )}
 
@@ -175,7 +235,7 @@ const Booking = () => {
               id="bk-room"
               value={roomId}
               onChange={(e) => handleRoomChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm focus:outline-none focus:ring-2 ${inputBorder("roomId")}`}
             >
               <option value="">-- Select a Room --</option>
               {rooms.map((r) => {
@@ -187,10 +247,15 @@ const Booking = () => {
                 );
               })}
             </select>
-            {selectedRoom && bookedIds.includes(selectedRoom.id) && (
-              <p className="text-xs text-red-600 font-medium mt-1">
-                This room is already booked for your selected dates. Please pick another room or date.
-              </p>
+            {fieldErrors.roomId ? (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.roomId}</p>
+            ) : (
+              selectedRoom &&
+              bookedIds.includes(selectedRoom.id) && (
+                <p className="text-xs text-red-600 font-medium mt-1">
+                  This room is already booked for your selected dates. Please pick another room or date.
+                </p>
+              )
             )}
           </div>
 
@@ -201,8 +266,11 @@ const Booking = () => {
             <select
               id="bk-guests"
               value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              onChange={(e) => {
+                setGuests(Number(e.target.value));
+                clearFieldError("guests");
+              }}
+              className={`w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm focus:outline-none focus:ring-2 ${inputBorder("guests")}`}
             >
               {Array.from({ length: maxGuestsAllowed }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>
@@ -210,6 +278,9 @@ const Booking = () => {
                 </option>
               ))}
             </select>
+            {fieldErrors.guests && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.guests}</p>
+            )}
           </div>
         </div>
 
@@ -224,8 +295,11 @@ const Booking = () => {
               min={minToday}
               value={checkIn}
               onChange={(e) => handleCheckInChange(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("checkIn")}`}
             />
+            {fieldErrors.checkIn && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.checkIn}</p>
+            )}
           </div>
           <div>
             <label htmlFor="bk-co" className="block text-xs font-semibold uppercase text-slate-600 mb-1">
@@ -236,9 +310,15 @@ const Booking = () => {
               type="date"
               min={addDays(checkIn, 1)}
               value={checkOut}
-              onChange={(e) => setCheckOut(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              onChange={(e) => {
+                setCheckOut(e.target.value);
+                clearFieldError("checkOut");
+              }}
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("checkOut")}`}
             />
+            {fieldErrors.checkOut && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.checkOut}</p>
+            )}
           </div>
         </div>
 
@@ -250,12 +330,18 @@ const Booking = () => {
             <input
               id="bk-name"
               type="text"
-              required
+              autoComplete="name"
               value={name}
-              onChange={(e) => setName(e.target.value.replace(/[^a-zA-Z\s.'-]/g, ""))}
-              placeholder="Enter your full name"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              onChange={(e) => {
+                setName(sanitizeName(e.target.value));
+                clearFieldError("name");
+              }}
+              placeholder="Letters only (e.g. Rahul Sharma)"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("name")}`}
             />
+            {fieldErrors.name && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.name}</p>
+            )}
           </div>
 
           <div>
@@ -265,12 +351,18 @@ const Booking = () => {
             <input
               id="bk-email"
               type="email"
-              required
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value.replace(/\s/g, ""))}
-              placeholder="Enter email (e.g. you@example.com)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              onChange={(e) => {
+                setEmail(sanitizeEmail(e.target.value));
+                clearFieldError("email");
+              }}
+              placeholder="you@gmail.com"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("email")}`}
             />
+            {fieldErrors.email && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div>
@@ -280,13 +372,20 @@ const Booking = () => {
             <input
               id="bk-phone"
               type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
               maxLength={10}
-              required
               value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-              placeholder="Enter 10-digit mobile number"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#c9a227]"
+              onChange={(e) => {
+                setPhone(sanitizePhone(e.target.value));
+                clearFieldError("phone");
+              }}
+              placeholder="10-digit mobile number"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${inputBorder("phone")}`}
             />
+            {fieldErrors.phone && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.phone}</p>
+            )}
           </div>
         </div>
 

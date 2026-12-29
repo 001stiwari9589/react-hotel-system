@@ -13,13 +13,20 @@ export default async function handler(req, res) {
   const guests = Number(req.body?.guests);
   const room = ROOMS.find((r) => r.id === roomId);
 
-  if (!room || !name?.trim()) {
-    return res.status(400).json({ error: "Full name and room selection are required." });
+  if (!room || !name?.trim() || !/^[a-zA-Z]{2,}(?:\s+[a-zA-Z]+)*$/.test(name.trim())) {
+    return res.status(400).json({ error: "Valid full name (letters only) and room selection are required." });
   }
-  if (!/^\S+@\S+\.\S+$/.test(email || "")) {
-    return res.status(400).json({ error: "Please enter a valid email address." });
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const [localPart, domainPart] = cleanEmail.split("@");
+  const blockedDomains = new Set(["test.com", "example.com", "fake.com", "abc.com", "xyz.com", "mailinator.com", "tempmail.com", "yopmail.com"]);
+  if (
+    !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail) ||
+    blockedDomains.has(domainPart) ||
+    /^(test|fake|dummy|asdf|qwerty|123456)$/i.test(localPart || "")
+  ) {
+    return res.status(400).json({ error: "Please enter a valid, real email address." });
   }
-  if (!/^[6-9]\d{9}$/.test(phone || "")) {
+  if (!/^[6-9]\d{9}$/.test(phone || "") || /^(\d)\1{9}$/.test(phone || "")) {
     return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
   }
 
