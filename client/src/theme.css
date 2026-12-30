@@ -1,14 +1,3 @@
-/* Hero Video Showcase Arched Curve (Mobile + Desktop) */
-section .lg\:col-span-5 > div {
-  border-radius: 160px 160px 14px 14px;
-}
-
-@media (min-width: 768px) {
-  section .lg\:col-span-5 > div {
-    border-radius: 220px 220px 14px 14px;
-  }
-}
-
 /* Arched Room & Service Cards (preserving live Navy + Gold + Ivory palette) */
 .hotel-service-card {
   background: #ffffff;
@@ -35,9 +24,9 @@ section .lg\:col-span-5 > div {
   text-align: center;
 }
 
-/* Mobile Stacked Deck Cards */
+/* Mobile Stacked Deck Cards & Larger Room Image */
 .mobile-stage {
-  height: 500px;
+  height: 515px;
 }
 
 .mobile-stage-review {
@@ -45,10 +34,21 @@ section .lg\:col-span-5 > div {
 }
 
 .mobile-slide {
-  width: 76%;
-  margin-left: -38%;
+  width: 82%;
+  margin-left: -41%;
   transform-origin: bottom center;
   transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.4s ease;
+}
+
+@media (max-width: 767px) {
+  .hotel-service-card {
+    border-radius: 90px 90px 12px 12px;
+  }
+  .hotel-service-card > .relative {
+    margin: 0;
+    border-radius: 90px 90px 0 0;
+    aspect-ratio: 4 / 3;
+  }
 }
 
 .mobile-slide-prev {
