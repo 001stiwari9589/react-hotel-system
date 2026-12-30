@@ -78,7 +78,13 @@ const Contact = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Unable to send message right now.");
+      if (!res.ok) {
+        if (data.field) {
+          setFieldErrors((prev) => ({ ...prev, [data.field]: data.error }));
+          return;
+        }
+        throw new Error(data.error || "Unable to send message right now.");
+      }
 
       setSent(true);
       setName("");

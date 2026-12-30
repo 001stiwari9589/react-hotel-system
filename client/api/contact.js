@@ -1,4 +1,5 @@
 import { saveContactRecord } from "./_lib/db.js";
+import { verifyRealEmail } from "./_lib/emailCheck.js";
 import { sendContactEmail } from "./_lib/mailer.js";
 
 export default async function handler(req, res) {
@@ -15,8 +16,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
   }
   const cleanEmail = String(email || "").trim().toLowerCase();
-  if (cleanEmail && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)) {
-    return res.status(400).json({ error: "Please enter a valid email address." });
+  if (cleanEmail) {
+    const emailCheck = await verifyRealEmail(cleanEmail);
+    if (!emailCheck.valid) {
+      return res.status(400).json({ error: emailCheck.error, field: "email" });
+    }
   }
   if (!message?.trim() || message.trim().length < 5) {
     return res.status(400).json({ error: "Please enter your message." });

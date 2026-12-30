@@ -2,6 +2,7 @@ const BLOCKED_DOMAINS = new Set([
   "test.com",
   "example.com",
   "fake.com",
+  "traino.com",
   "abc.com",
   "xyz.com",
   "mailinator.com",

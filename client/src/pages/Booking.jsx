@@ -185,7 +185,11 @@ const Booking = () => {
       });
       const data = await res.json();
       if (!res.ok) {
-        setServerError(data.error || "Booking failed. Please try again.");
+        if (data.field) {
+          setFieldErrors((prev) => ({ ...prev, [data.field]: data.error }));
+        } else {
+          setServerError(data.error || "Booking failed. Please try again.");
+        }
         return;
       }
       navigate(`/bill/${data.code}?phone=${encodeURIComponent(data.phone)}`, {

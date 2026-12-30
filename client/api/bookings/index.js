@@ -1,4 +1,5 @@
 import { countOverlappingBookings, createBooking } from "../_lib/db.js";
+import { verifyRealEmail } from "../_lib/emailCheck.js";
 import { sendBookingEmails } from "../_lib/mailer.js";
 import { ROOMS } from "../_lib/rooms.js";
 
@@ -16,15 +17,9 @@ export default async function handler(req, res) {
   if (!room || !name?.trim() || !/^[a-zA-Z]{2,}(?:\s+[a-zA-Z]+)*$/.test(name.trim())) {
     return res.status(400).json({ error: "Valid full name (letters only) and room selection are required." });
   }
-  const cleanEmail = String(email || "").trim().toLowerCase();
-  const [localPart, domainPart] = cleanEmail.split("@");
-  const blockedDomains = new Set(["test.com", "example.com", "fake.com", "abc.com", "xyz.com", "mailinator.com", "tempmail.com", "yopmail.com"]);
-  if (
-    !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail) ||
-    blockedDomains.has(domainPart) ||
-    /^(test|fake|dummy|asdf|qwerty|123456)$/i.test(localPart || "")
-  ) {
-    return res.status(400).json({ error: "Please enter a valid, real email address." });
+  const emailCheck = await verifyRealEmail(email);
+  if (!emailCheck.valid) {
+    return res.status(400).json({ error: emailCheck.error, field: "email" });
   }
   if (!/^[6-9]\d{9}$/.test(phone || "") || /^(\d)\1{9}$/.test(phone || "")) {
     return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
