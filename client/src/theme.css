@@ -1,3 +1,14 @@
+/* Hero Video Showcase Arched Curve (Mobile + Desktop) */
+section .lg\:col-span-5 > div {
+  border-radius: 160px 160px 14px 14px;
+}
+
+@media (min-width: 768px) {
+  section .lg\:col-span-5 > div {
+    border-radius: 220px 220px 14px 14px;
+  }
+}
+
 /* Arched Room & Service Cards (preserving live Navy + Gold + Ivory palette) */
 .hotel-service-card {
   background: #ffffff;
