@@ -28,6 +28,7 @@ const Contact = () => {
   const [serverError, setServerError] = useState("");
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [mapMode, setMapMode] = useState("google");
 
   useEffect(() => {
     document.title = "Contact | Smart Hotel Management System";
@@ -341,23 +342,55 @@ const Contact = () => {
             </h3>
             <p className="text-xs text-slate-500">Damoh Naka, Jabalpur, Madhya Pradesh, India</p>
           </div>
-          <a
-            href="https://www.google.com/maps/search/?api=1&query=Damoh+Naka+Jabalpur+Madhya+Pradesh"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs font-bold text-[#a68216] hover:text-[#0b132b] underline"
-          >
-            Open in Google Maps →
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMapMode("google")}
+              className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                mapMode === "google"
+                  ? "bg-[#0b132b] text-[#eab308]"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              Google Map
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapMode("osm")}
+              className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
+                mapMode === "osm"
+                  ? "bg-[#0b132b] text-[#eab308]"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              Street Map
+            </button>
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Damoh+Naka+Jabalpur+Madhya+Pradesh"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-bold text-[#a68216] hover:text-[#0b132b] underline ml-1"
+            >
+              Open in Google Maps →
+            </a>
+          </div>
         </div>
-        <iframe
-          title="Smart Hotel Location - Damoh Naka, Jabalpur"
-          src="https://maps.google.com/maps?q=Damoh%20Naka%2C%20Jabalpur%2C%20Madhya%20Pradesh&t=&z=15&ie=UTF8&iwloc=&output=embed"
-          className="w-full h-[320px] sm:h-[380px] border-0 block"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
+        {mapMode === "google" ? (
+          <iframe
+            title="Smart Hotel Location - Damoh Naka, Jabalpur"
+            src="https://www.google.com/maps?q=Damoh+Naka,+Jabalpur,+Madhya+Pradesh&z=15&output=embed"
+            className="w-full h-[340px] sm:h-[400px] border-0 block bg-slate-100"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        ) : (
+          <iframe
+            title="Smart Hotel Street Map - Damoh Naka, Jabalpur"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=79.932%2C23.158%2C79.963%2C23.178&layer=mapnik&marker=23.1683%2C79.9476"
+            className="w-full h-[340px] sm:h-[400px] border-0 block bg-slate-100"
+            allowFullScreen
+          />
+        )}
       </div>
     </div>
   );
