@@ -97,10 +97,14 @@ export async function createBooking(payload) {
 }
 
 export async function findBooking(code, phone) {
+  const cleanCode = String(code || "").trim().toUpperCase();
+  const cleanPhone = String(phone || "").replace(/\D/g, "").slice(-10);
   if (await connectMongo()) {
-    return BookingModel.findOne({ code, phone });
+    return BookingModel.findOne({ code: cleanCode, phone: cleanPhone }).lean();
   }
-  return readTmp(TMP_BOOKINGS).find((b) => b.code === code && b.phone === phone) || null;
+  return (
+    readTmp(TMP_BOOKINGS).find((b) => b.code === cleanCode && b.phone === cleanPhone) || null
+  );
 }
 
 export async function cancelBookingRecord(code, phone, todayStr) {
