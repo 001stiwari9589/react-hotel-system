@@ -173,9 +173,13 @@ const Admin = () => {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to clear bookings.");
-      setBookings([]);
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.status === "Pending" || b.status === "Confirmed" ? { ...b, status: "Cancelled" } : b
+        )
+      );
       setConfirmClearAll(false);
-      setActionMsg(`Cleared ${data.deleted} booking(s). All rooms are now free!`);
+      setActionMsg(`Cancelled ${data.deleted} active booking(s). All rooms are now free!`);
     } catch (err) {
       setActionMsg(err.message);
     } finally {
@@ -312,7 +316,7 @@ const Admin = () => {
             </button>
           ) : (
             <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 px-3 py-1.5 rounded-full">
-              <span className="text-xs font-semibold text-red-700">Delete all bookings?</span>
+              <span className="text-xs font-semibold text-red-700">Cancel all active bookings?</span>
               <button
                 type="button"
                 onClick={handleClearAll}

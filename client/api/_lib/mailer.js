@@ -195,6 +195,8 @@ export async function sendPendingBookingEmails(booking) {
 
   let guestSent = false;
   let ownerSent = false;
+  let guestError = null;
+  let ownerError = null;
 
   // Send guest pending email FIRST on its own dedicated SMTP connection
   const guestTransporter = getTransporter();
@@ -216,6 +218,7 @@ export async function sendPendingBookingEmails(booking) {
     });
     guestSent = true;
   } catch (err) {
+    guestError = err.message;
     console.error("Guest pending email error:", err.message);
   } finally {
     guestTransporter?.close();
@@ -238,12 +241,13 @@ export async function sendPendingBookingEmails(booking) {
     });
     ownerSent = true;
   } catch (err) {
+    ownerError = err.message;
     console.error("Owner pending email error:", err.message);
   } finally {
     ownerTransporter?.close();
   }
 
-  return { ownerSent, guestSent };
+  return { ownerSent, guestSent, ownerError, guestError };
 }
 
 export async function sendConfirmedBookingEmail(booking) {

@@ -205,10 +205,20 @@ export async function deleteBookingByCode(code) {
 
 export async function clearAllBookings() {
   if (await connectMongo()) {
-    const res = await BookingModel.deleteMany({});
-    return res.deletedCount || 0;
+    const res = await BookingModel.updateMany(
+      { status: { $in: ["Pending", "Confirmed"] } },
+      { status: "Cancelled" }
+    );
+    return res.modifiedCount || 0;
   }
   const all = readTmp(TMP_BOOKINGS);
-  writeTmp(TMP_BOOKINGS, []);
-  return all.length;
+  let count = 0;
+  for (const b of all) {
+    if (b.status === "Pending" || b.status === "Confirmed") {
+      b.status = "Cancelled";
+      count += 1;
+    }
+  }
+  writeTmp(TMP_BOOKINGS, all);
+  return count;
 }
