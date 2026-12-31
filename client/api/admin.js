@@ -27,7 +27,9 @@ export default async function handler(req, res) {
     if (req.method === "POST") {
       const { username, password } = req.body || {};
       const { user, pass } = getAdminCreds();
-      if (String(username || "").trim() !== user || String(password || "") !== pass) {
+      const norm = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+      const normPass = (s) => String(s || "").replace(/\s+/g, "");
+      if (norm(username) !== norm(user) || normPass(password) !== normPass(pass)) {
         return res.status(401).json({ error: "Invalid username or password." });
       }
       const token = signBookingAction(user, "admin-session");
