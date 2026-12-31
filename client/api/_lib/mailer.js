@@ -169,13 +169,14 @@ function bookingSummaryBlock(booking, isOwner) {
 }
 
 export async function sendPendingBookingEmails(booking) {
-  const transporter = getTransporter();
-  if (!transporter) {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) {
     console.warn("EMAIL_USER / EMAIL_PASS not set — skipping booking email");
     return { ownerSent: false, guestSent: false, reason: "missing_credentials" };
   }
 
-  const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
+  const from = `"SmartHotel Grand Suites" <${user}>`;
   const invoiceUrl = `${SITE_URL}/bill/${encodeURIComponent(booking.code)}?phone=${encodeURIComponent(booking.phone)}`;
   const guestPendingHtml = `
     ${bookingSummaryBlock(booking, false).replace(
@@ -192,30 +193,16 @@ export async function sendPendingBookingEmails(booking) {
     </div>
   `;
 
-  let ownerSent = false;
   let guestSent = false;
+  let ownerSent = false;
 
+  // Send guest pending email FIRST on its own dedicated SMTP connection
+  const guestTransporter = getTransporter();
   try {
-    await transporter.sendMail({
-      from,
-      to: OWNER_EMAIL,
-      subject: `New Booking Request (Pending): ${booking.code} - ${booking.roomName}`,
-      html: wrapHtml({
-        badge: "Pending Action",
-        title: "New Room Booking Request",
-        subtitle: "A guest has submitted a booking request. Please confirm or reject (to free the room) below:",
-        bodyHtml: bookingSummaryBlock(booking, true),
-      }),
-    });
-    ownerSent = true;
-  } catch (err) {
-    console.error("Owner pending email error:", err.message);
-  }
-
-  try {
-    await transporter.sendMail({
+    await guestTransporter.sendMail({
       from,
       to: booking.email,
+      replyTo: OWNER_EMAIL,
       subject: `Booking Request Received - Pending Confirmation (${booking.code}) - SmartHotel Grand Suites`,
       html: wrapHtml({
         badge: "Pending",
@@ -230,6 +217,30 @@ export async function sendPendingBookingEmails(booking) {
     guestSent = true;
   } catch (err) {
     console.error("Guest pending email error:", err.message);
+  } finally {
+    guestTransporter?.close();
+  }
+
+  // Send owner approval email on its own dedicated SMTP connection
+  const ownerTransporter = getTransporter();
+  try {
+    await ownerTransporter.sendMail({
+      from,
+      to: OWNER_EMAIL,
+      replyTo: booking.email,
+      subject: `New Booking Request (Pending): ${booking.code} - ${booking.roomName}`,
+      html: wrapHtml({
+        badge: "Pending Action",
+        title: "New Room Booking Request",
+        subtitle: "A guest has submitted a booking request. Please confirm or reject (to free the room) below:",
+        bodyHtml: bookingSummaryBlock(booking, true),
+      }),
+    });
+    ownerSent = true;
+  } catch (err) {
+    console.error("Owner pending email error:", err.message);
+  } finally {
+    ownerTransporter?.close();
   }
 
   return { ownerSent, guestSent };
