@@ -177,20 +177,14 @@ export async function sendPendingBookingEmails(booking) {
   }
 
   const from = `"SmartHotel Grand Suites" <${user}>`;
-  const invoiceUrl = `${SITE_URL}/bill/${encodeURIComponent(booking.code)}?phone=${encodeURIComponent(booking.phone)}`;
   const guestPendingHtml = `
-    ${bookingSummaryBlock(booking, false).replace(
-      /View \/ Print Bill/g,
-      "Check Booking Status"
-    )}
-    <div style="margin-top:16px;padding:16px;background-color:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;font-size:13px;color:#78350f;line-height:1.6;">
-      <strong style="color:#0b132b;">Need Urgent Confirmation or More Details?</strong><br/>
-      Your booking is currently <strong>Pending</strong>. For faster confirmation or any questions, contact us directly:<br/>
-      <strong>Call / WhatsApp:</strong> <a href="https://wa.me/919589018011" style="color:#166534;font-weight:700;text-decoration:none;">+91 95890 18011</a><br/>
-      <strong>Phone:</strong> <a href="tel:9589018011" style="color:#0b132b;font-weight:700;text-decoration:none;">+91 95890 18011</a><br/>
-      <strong>Email:</strong> <a href="mailto:${OWNER_EMAIL}" style="color:#0b132b;font-weight:700;text-decoration:none;">${OWNER_EMAIL}</a>
-      <div style="margin-top:8px;"><a href="${invoiceUrl}" style="color:#a68216;font-weight:700;">View your booking summary →</a></div>
+    <div style="margin-bottom:16px;padding:14px 16px;background-color:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;font-size:13px;color:#78350f;line-height:1.6;">
+      <strong style="color:#0b132b;">Booking Status: Pending Confirmation</strong><br/>
+      Your booking request has been received. Once our team confirms your room, you will receive your confirmation email with the PDF invoice.<br/>
+      <strong>For confirmation or any enquiry, contact us:</strong><br/>
+      Call / WhatsApp: <strong>+91 95890 18011</strong> &nbsp;|&nbsp; Email: <strong>${OWNER_EMAIL}</strong>
     </div>
+    ${bookingSummaryBlock(booking, false)}
   `;
 
   let guestSent = false;
@@ -204,15 +198,14 @@ export async function sendPendingBookingEmails(booking) {
     await guestTransporter.sendMail({
       from,
       to: booking.email,
-      replyTo: OWNER_EMAIL,
-      subject: `Booking Request Received - Pending Confirmation (${booking.code}) - SmartHotel Grand Suites`,
+      subject: `Booking Pending (${booking.code}) - SmartHotel Grand Suites`,
       html: wrapHtml({
         badge: "Pending",
         badgeBg: "#fef3c7",
         badgeText: "#92400e",
-        title: `Booking Request Received, ${booking.name}!`,
+        title: `Booking Request Received, ${booking.name}`,
         subtitle:
-          "Thank you for choosing SmartHotel Grand Suites, Jabalpur. Your booking request is currently pending confirmation from our reception team. Once confirmed, you will receive a confirmation email along with your official PDF invoice.",
+          "Thank you for choosing SmartHotel Grand Suites, Jabalpur. Your reservation is currently pending confirmation.",
         bodyHtml: guestPendingHtml,
       }),
     });

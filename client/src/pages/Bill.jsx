@@ -9,6 +9,7 @@ const Bill = () => {
   const location = useLocation();
   const phone = searchParams.get("phone") || "";
   const initialBooking = location.state?.booking || null;
+  const emailStatus = location.state?.emailStatus || null;
 
   const [booking, setBooking] = useState(initialBooking);
   const [loading, setLoading] = useState(!initialBooking && Boolean(code && phone));
@@ -89,6 +90,12 @@ const Bill = () => {
           </div>
         )}
       </div>
+
+      {emailStatus && emailStatus.guestSent === false && (
+        <div className="bg-amber-50 border border-amber-300 text-amber-900 p-3.5 rounded-xl text-xs sm:text-sm mb-4 no-print">
+          Booking saved! Note: Pending email could not be delivered ({emailStatus.guestError || "mail server busy"}).
+        </div>
+      )}
 
       {loading && <div className="h-64 rounded-2xl bg-slate-200 animate-pulse" />}
 

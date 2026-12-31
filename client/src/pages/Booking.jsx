@@ -193,7 +193,7 @@ const Booking = () => {
         return;
       }
       navigate(`/bill/${data.code}?phone=${encodeURIComponent(data.phone)}`, {
-        state: { booking: data },
+        state: { booking: data, emailStatus: data.emailStatus || null },
       });
     } catch {
       setServerError("Unable to connect to the server.");
