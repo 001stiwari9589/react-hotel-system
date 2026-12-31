@@ -10,6 +10,7 @@ import Bill from "./pages/Bill";
 import MyBooking from "./pages/MyBooking";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
             <Route path="/my-booking" element={<MyBooking />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

@@ -33,7 +33,7 @@ const ITEMS = [
   },
   {
     id: "honeymoon-villa",
-    roomId: "luxury",
+    roomId: "honeymoon",
     title: "Honeymoon Pool Villa",
     tag: "Private Plunge Pool",
     image: "/img/hotel-01.jpg",
@@ -42,7 +42,7 @@ const ITEMS = [
   },
   {
     id: "presidential-royal",
-    roomId: "luxury",
+    roomId: "presidential",
     title: "Presidential Royal Suite",
     tag: "Butler Service • Airport Pickup",
     image: "/img/hotel-06.jpg",
@@ -52,7 +52,7 @@ const ITEMS = [
   // Row 2: Dining, Events & Experiences
   {
     id: "rooftop-dining",
-    roomId: "ac",
+    isService: true,
     title: "Rooftop Fine Dining",
     tag: "7 PM – 11:30 PM • Live Music",
     image: "/img/hotel-03.jpg",
@@ -61,7 +61,7 @@ const ITEMS = [
   },
   {
     id: "grand-banquet",
-    roomId: "family",
+    isService: true,
     title: "Grand Banquet & Wedding Hall",
     tag: "Up to 500 Guests • AC Hall",
     image: "/img/hotel-05.jpg",
@@ -70,7 +70,7 @@ const ITEMS = [
   },
   {
     id: "ayurvedic-spa",
-    roomId: "luxury",
+    isService: true,
     title: "Ayurvedic Spa & Wellness",
     tag: "60–90 Min Sessions",
     image: "/img/hotel-07.jpg",
@@ -79,7 +79,7 @@ const ITEMS = [
   },
   {
     id: "airport-transfer",
-    roomId: "executive",
+    isService: true,
     title: "24/7 Airport Transfer",
     tag: "Sedan & SUV Fleet",
     image: "/img/hotel-02.jpg",
@@ -88,7 +88,7 @@ const ITEMS = [
   },
   {
     id: "conference-boardroom",
-    roomId: "executive",
+    isService: true,
     title: "Conference & Boardroom",
     tag: "4K Projector • High-Speed Wi-Fi",
     image: "/img/hotel-08.jpg",
@@ -176,11 +176,11 @@ const ServiceCard = ({ item, onViewDetails }) => (
       </button>
 
       <Link
-        to={`/booking?roomId=${item.roomId}`}
+        to={item.isService ? `/contact?subject=${encodeURIComponent(item.title)}` : `/booking?roomId=${item.roomId}`}
         onClick={(e) => e.stopPropagation()}
         className="w-full text-center bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] text-sm font-bold py-2.5 rounded-full transition-colors"
       >
-        Book Room
+        {item.isService ? "Enquire Now" : "Book Room"}
       </Link>
     </div>
   </article>
@@ -357,11 +357,15 @@ const HotelServices = () => {
                 ))}
               </div>
               <Link
-                to={`/booking?roomId=${activeItem.roomId}`}
+                to={
+                  activeItem.isService
+                    ? `/contact?subject=${encodeURIComponent(activeItem.title)}`
+                    : `/booking?roomId=${activeItem.roomId}`
+                }
                 onClick={() => setActiveItem(null)}
                 className="block w-full text-center bg-[#eab308] hover:bg-[#ca8a04] text-[#0b132b] font-bold py-2.5 rounded-full transition-colors"
               >
-                Book Room
+                {activeItem.isService ? "Enquire Now" : "Book Room"}
               </Link>
             </div>
           </div>

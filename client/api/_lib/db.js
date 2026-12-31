@@ -172,3 +172,39 @@ export async function saveContactRecord(entry) {
   writeTmp(TMP_CONTACTS, all);
   return saved;
 }
+
+export async function listAllBookings() {
+  if (await connectMongo()) {
+    return BookingModel.find({}).sort({ createdAt: -1 }).lean();
+  }
+  return [...readTmp(TMP_BOOKINGS)].reverse();
+}
+
+export async function listAllContacts() {
+  if (await connectMongo()) {
+    return ContactModel.find({}).sort({ createdAt: -1 }).lean();
+  }
+  return [...readTmp(TMP_CONTACTS)].reverse();
+}
+
+export async function deleteBookingByCode(code) {
+  if (await connectMongo()) {
+    const res = await BookingModel.deleteOne({ code });
+    return res.deletedCount > 0;
+  }
+  const all = readTmp(TMP_BOOKINGS);
+  const next = all.filter((b) => b.code !== code);
+  if (next.length === all.length) return false;
+  writeTmp(TMP_BOOKINGS, next);
+  return true;
+}
+
+export async function clearAllBookings() {
+  if (await connectMongo()) {
+    const res = await BookingModel.deleteMany({});
+    return res.deletedCount || 0;
+  }
+  const all = readTmp(TMP_BOOKINGS);
+  writeTmp(TMP_BOOKINGS, []);
+  return all.length;
+}

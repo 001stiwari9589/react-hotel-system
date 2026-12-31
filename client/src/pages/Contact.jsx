@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   FaCheckCircle,
   FaClock,
@@ -19,10 +20,11 @@ import {
 } from "../utils/validation";
 
 const Contact = () => {
+  const [searchParams] = useSearchParams();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("Room Booking Enquiry");
+  const [subject, setSubject] = useState(searchParams.get("subject") || "Room Booking Enquiry");
   const [message, setMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState("");
@@ -296,8 +298,12 @@ const Contact = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#eab308]"
               >
                 <option value="Room Booking Enquiry">Room Booking Enquiry</option>
+                <option value="Rooftop Fine Dining">Rooftop Fine Dining</option>
+                <option value="Grand Banquet & Wedding Hall">Grand Banquet &amp; Wedding Hall</option>
+                <option value="Ayurvedic Spa & Wellness">Ayurvedic Spa &amp; Wellness</option>
+                <option value="24/7 Airport Transfer">24/7 Airport Transfer</option>
+                <option value="Conference & Boardroom">Conference &amp; Boardroom</option>
                 <option value="Group / Family Stay">Group / Family Stay</option>
-                <option value="Events & Banquet">Events &amp; Banquet</option>
                 <option value="Billing & Cancellation Support">Billing &amp; Cancellation Support</option>
               </select>
             </div>

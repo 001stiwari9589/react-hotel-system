@@ -85,12 +85,12 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* White Copyright & Founder Strip (like northhindipandit.in) */}
+        {/* White Copyright & Founder Strip (with discreet Admin link) */}
         <div className="bg-white text-[#0b132b] rounded-lg px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm font-medium shadow">
           <span>© {new Date().getFullYear()} Smart Hotel. All rights reserved.</span>
-          <span>
+          <Link to="/admin" className="hover:text-[#a68216] transition-colors">
             Founder &amp; Developer: <strong className="font-bold">Satyam Tiwari</strong>
-          </span>
+          </Link>
         </div>
       </div>
     </footer>
