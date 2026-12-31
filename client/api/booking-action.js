@@ -1,5 +1,5 @@
 import { updateBookingStatusByCode } from "./_lib/db.js";
-import { sendRejectionEmail } from "./_lib/mailer.js";
+import { sendConfirmedBookingEmail, sendRejectionEmail } from "./_lib/mailer.js";
 import { verifyBookingAction } from "./_lib/token.js";
 
 function renderResultPage(title, message, isSuccess = true) {
@@ -67,11 +67,12 @@ export default async function handler(req, res) {
       );
     }
 
+    await sendConfirmedBookingEmail(updated);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.status(200).send(
       renderResultPage(
-        "Booking Confirmed",
-        `Booking <strong>${updated.code}</strong> (${updated.roomName}, ${updated.checkIn} to ${updated.checkOut}) for <strong>${updated.name}</strong> remains <strong>Confirmed</strong>.`,
+        "Booking Confirmed & Guest Notified",
+        `Booking <strong>${updated.code}</strong> (${updated.roomName}, ${updated.checkIn} to ${updated.checkOut}) for <strong>${updated.name}</strong> is now <strong>Confirmed</strong>. The confirmation email with PDF invoice has been sent to the guest.`,
         true
       )
     );

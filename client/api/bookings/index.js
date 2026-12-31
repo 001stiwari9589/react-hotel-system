@@ -1,6 +1,6 @@
 import { countOverlappingBookings, createBooking } from "../_lib/db.js";
 import { verifyRealEmail } from "../_lib/emailCheck.js";
-import { sendBookingEmails } from "../_lib/mailer.js";
+import { sendPendingBookingEmails } from "../_lib/mailer.js";
 import { ROOMS } from "../_lib/rooms.js";
 
 const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -53,9 +53,9 @@ export default async function handler(req, res) {
     guests,
     nights,
     total,
-    status: "Confirmed",
+    status: "Pending",
   });
 
-  await sendBookingEmails(booking);
+  await sendPendingBookingEmails(booking);
   return res.status(201).json(booking);
 }

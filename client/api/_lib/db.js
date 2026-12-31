@@ -71,7 +71,7 @@ export async function countOverlappingBookings(roomId, checkIn, checkOut) {
   if (await connectMongo()) {
     return BookingModel.countDocuments({
       roomId,
-      status: "Confirmed",
+      status: { $in: ["Pending", "Confirmed"] },
       checkIn: { $lt: checkOut },
       checkOut: { $gt: checkIn },
     });
@@ -79,7 +79,7 @@ export async function countOverlappingBookings(roomId, checkIn, checkOut) {
   return readTmp(TMP_BOOKINGS).filter(
     (b) =>
       b.roomId === roomId &&
-      b.status === "Confirmed" &&
+      (b.status === "Pending" || b.status === "Confirmed") &&
       b.checkIn < checkOut &&
       b.checkOut > checkIn
   ).length;
@@ -123,7 +123,7 @@ export async function getBookedRoomIds(checkIn, checkOut, rooms) {
   if (await connectMongo()) {
     const overlapping = await BookingModel.find(
       {
-        status: "Confirmed",
+        status: { $in: ["Pending", "Confirmed"] },
         checkIn: { $lt: checkOut },
         checkOut: { $gt: checkIn },
       },
@@ -138,7 +138,10 @@ export async function getBookedRoomIds(checkIn, checkOut, rooms) {
   }
 
   const all = readTmp(TMP_BOOKINGS).filter(
-    (b) => b.status === "Confirmed" && b.checkIn < checkOut && b.checkOut > checkIn
+    (b) =>
+      (b.status === "Pending" || b.status === "Confirmed") &&
+      b.checkIn < checkOut &&
+      b.checkOut > checkIn
   );
   const counts = {};
   for (const item of all) {

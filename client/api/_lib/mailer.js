@@ -166,7 +166,7 @@ function bookingSummaryBlock(booking, isOwner) {
   `;
 }
 
-export async function sendBookingEmails(booking) {
+export async function sendPendingBookingEmails(booking) {
   const transporter = getTransporter();
   if (!transporter) {
     console.warn("EMAIL_USER / EMAIL_PASS not set — skipping booking email");
@@ -174,46 +174,87 @@ export async function sendBookingEmails(booking) {
   }
 
   const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
+  const invoiceUrl = `${SITE_URL}/bill/${encodeURIComponent(booking.code)}?phone=${encodeURIComponent(booking.phone)}`;
+  const guestPendingHtml = `
+    ${bookingSummaryBlock(booking, false).replace(
+      /View \/ Print Bill/g,
+      "Check Booking Status"
+    )}
+    <div style="margin-top:16px;padding:14px 16px;background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:13px;color:#78350f;line-height:1.6;">
+      <strong>Need quick confirmation or have any questions?</strong><br/>
+      Call us at <a href="tel:9589018011" style="color:#0b132b;font-weight:700;text-decoration:none;">+91 95890 18011</a>,
+      WhatsApp <a href="https://wa.me/919589018011" style="color:#166534;font-weight:700;text-decoration:none;">here</a>,
+      or email <a href="mailto:${OWNER_EMAIL}" style="color:#0b132b;font-weight:700;text-decoration:none;">${OWNER_EMAIL}</a>.
+      <div style="margin-top:6px;"><a href="${invoiceUrl}" style="color:#a68216;font-weight:700;">View your booking summary →</a></div>
+    </div>
+  `;
 
   try {
-    const pdfBuffer = await buildInvoicePdfBuffer(booking);
     await Promise.all([
       transporter.sendMail({
         from,
         to: OWNER_EMAIL,
-        subject: `New Room Booking: ${booking.code} - ${booking.roomName}`,
+        subject: `New Booking Request (Pending): ${booking.code} - ${booking.roomName}`,
         html: wrapHtml({
-          badge: "New Booking",
-          title: "New Room Reservation Received",
-          subtitle: "A guest has just booked a room on your website. You can confirm or reject (to free the room) below:",
+          badge: "Pending Action",
+          title: "New Room Booking Request",
+          subtitle: "A guest has submitted a booking request. Please confirm or reject (to free the room) below:",
           bodyHtml: bookingSummaryBlock(booking, true),
         }),
       }),
       transporter.sendMail({
         from,
         to: booking.email,
-        subject: `Congratulations! Booking Confirmed (${booking.code}) - SmartHotel Grand Suites`,
+        subject: `Booking Request Received - Pending Confirmation (${booking.code}) - SmartHotel Grand Suites`,
         html: wrapHtml({
-          badge: "Confirmed",
-          badgeBg: "#dcfce7",
-          badgeText: "#166534",
-          title: `Congratulations, ${booking.name}!`,
+          badge: "Pending",
+          badgeBg: "#fef3c7",
+          badgeText: "#92400e",
+          title: `Booking Request Received, ${booking.name}!`,
           subtitle:
-            "Warm greetings from SmartHotel Grand Suites, Jabalpur! Your room reservation is confirmed and your official PDF invoice is attached to this email.",
-          bodyHtml: bookingSummaryBlock(booking, false),
+            "Thank you for choosing SmartHotel Grand Suites, Jabalpur. Your booking request is currently pending confirmation from our reception team. Once confirmed, you will receive a confirmation email along with your official PDF invoice.",
+          bodyHtml: guestPendingHtml,
         }),
-        attachments: [
-          {
-            filename: `SmartHotel-${booking.code}.pdf`,
-            content: pdfBuffer,
-            contentType: "application/pdf",
-          },
-        ],
       }),
     ]);
     return true;
   } catch (err) {
-    console.error("Booking email error:", err.message);
+    console.error("Pending booking email error:", err.message);
+    return false;
+  }
+}
+
+export async function sendConfirmedBookingEmail(booking) {
+  const transporter = getTransporter();
+  if (!transporter || !booking?.email) return false;
+  const from = `"SmartHotel Grand Suites" <${process.env.EMAIL_USER}>`;
+
+  try {
+    const pdfBuffer = await buildInvoicePdfBuffer(booking);
+    await transporter.sendMail({
+      from,
+      to: booking.email,
+      subject: `Congratulations! Booking Confirmed (${booking.code}) - SmartHotel Grand Suites`,
+      html: wrapHtml({
+        badge: "Confirmed",
+        badgeBg: "#dcfce7",
+        badgeText: "#166534",
+        title: `Congratulations, ${booking.name}!`,
+        subtitle:
+          "Great news! Your room reservation at SmartHotel Grand Suites, Jabalpur is now confirmed. Your official PDF invoice is attached to this email.",
+        bodyHtml: bookingSummaryBlock(booking, false),
+      }),
+      attachments: [
+        {
+          filename: `SmartHotel-${booking.code}.pdf`,
+          content: pdfBuffer,
+          contentType: "application/pdf",
+        },
+      ],
+    });
+    return true;
+  } catch (err) {
+    console.error("Confirmed booking email error:", err.message);
     return false;
   }
 }

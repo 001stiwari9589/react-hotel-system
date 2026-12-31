@@ -110,9 +110,11 @@ const Bill = () => {
             <div className="sm:text-right">
               <span
                 className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                  booking.status === "Cancelled"
+                  booking.status === "Cancelled" || booking.status === "Rejected"
                     ? "bg-red-100 text-red-700"
-                    : "bg-emerald-100 text-emerald-700"
+                    : booking.status === "Pending"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-emerald-100 text-emerald-700"
                 }`}
               >
                 {booking.status}
@@ -120,6 +122,27 @@ const Bill = () => {
               <div className="text-sm font-bold text-[#0b132b] mt-1">Code: {booking.code}</div>
             </div>
           </div>
+
+          {booking.status === "Pending" && (
+            <div className="mb-5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed no-print">
+              <strong>Pending Confirmation:</strong> Your booking request has been received. Once our
+              hotel team confirms it, you will receive your confirmation email with the PDF invoice.
+              For urgent confirmation or any details, please call{" "}
+              <a href="tel:9589018011" className="font-bold underline">
+                +91 95890 18011
+              </a>{" "}
+              or{" "}
+              <a
+                href="https://wa.me/919589018011"
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold underline"
+              >
+                WhatsApp us
+              </a>
+              .
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-6">
             <div>
