@@ -56,6 +56,7 @@ export default async function handler(req, res) {
     status: "Pending",
   });
 
-  await sendPendingBookingEmails(booking);
-  return res.status(201).json(booking);
+  const emailStatus = await sendPendingBookingEmails(booking);
+  const plainBooking = typeof booking.toObject === "function" ? booking.toObject() : booking;
+  return res.status(201).json({ ...plainBooking, emailStatus });
 }

@@ -123,27 +123,6 @@ const Bill = () => {
             </div>
           </div>
 
-          {booking.status === "Pending" && (
-            <div className="mb-5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed no-print">
-              <strong>Pending Confirmation:</strong> Your booking request has been received. Once our
-              hotel team confirms it, you will receive your confirmation email with the PDF invoice.
-              For urgent confirmation or any details, please call{" "}
-              <a href="tel:9589018011" className="font-bold underline">
-                +91 95890 18011
-              </a>{" "}
-              or{" "}
-              <a
-                href="https://wa.me/919589018011"
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline"
-              >
-                WhatsApp us
-              </a>
-              .
-            </div>
-          )}
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-6">
             <div>
               <div className="text-xs font-bold uppercase text-slate-400 mb-1">Guest Details</div>
